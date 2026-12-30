@@ -1,8 +1,8 @@
-"""API de l'interface (web/), en lecture seule. Elle rassemble les modules par projet (ADR 0009).
+"""API de l'interface (web/). Elle rassemble les modules par projet (ADR 0009).
 
-`config` peut dépendre des modules ; eux ne se connaissent pas. Toute route exige un compte de l'admin, et la 2FA est
-imposée en amont par `Require2FAMiddleware`. Une future route qui MODIFIE devra vérifier le jeton CSRF (`staff` ne le
-fait pas).
+Tout est en lecture seule ici ; la veille (`api_watch.py`) modifie aussi. `config` peut dépendre des modules ; eux ne se
+connaissent pas. Toute route exige un compte de l'admin, et la 2FA est imposée en amont par `Require2FAMiddleware`.
+Une route qui MODIFIE utilise `staff_write`, qui vérifie le jeton CSRF.
 """
 
 from collections import defaultdict
@@ -16,6 +16,7 @@ from django.views.decorators.cache import never_cache
 from ninja import NinjaAPI, Schema
 from ninja.decorators import decorate_view
 
+from config.api_watch import router as watch_router
 from core.models import Project
 from modules.projects import services as projects
 from modules.security import services as security
@@ -32,6 +33,7 @@ def staff(request: HttpRequest):
 
 
 api = NinjaAPI(title="Vigil", version="1", auth=staff, docs_url=None, openapi_url=None)
+api.add_router("/watch", watch_router)
 
 
 class Todo(Schema):

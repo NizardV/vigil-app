@@ -139,6 +139,16 @@ section_updates() {
   printf -v OUT '{"security_pending":%s,"reboot_required":%s,"apt_index_age_h":%s}' "$pending" "$reboot" "$(jnum "$index_age")"
 }
 
+# Noms et versions des paquets installés : la veille dit ainsi si une faille annoncée touche ce serveur.
+section_packages() {
+  OUT=null
+  have dpkg-query || { note "packages: dpkg-query absent (distribution non Debian/Ubuntu)"; return; }
+  # Noms et versions Debian : ni guillemet, ni antislash, ni espace. Tout autre caractère est retiré par prudence.
+  OUT="{$(run dpkg-query -W -f '${db:Status-Status} ${Package} ${Version}\n' | tr -cd 'A-Za-z0-9+.:~_ \n-' \
+    | awk '$1 == "installed" && !seen[$2]++ {printf "%s\"%s\":\"%s\"", sep, $2, $3; sep=","}')}"
+  [ "$OUT" != '{}' ] || { OUT=null; note "packages: liste vide"; }
+}
+
 section_certs() {
   OUT='[]'
   local items=() file domain end epoch
@@ -211,13 +221,14 @@ section_ssh;       ssh_json=$OUT
 section_firewall;  firewall=$OUT
 section_updates;   updates=$OUT
 section_certs;     certs=$OUT
+section_packages;  packages=$OUT
 section_backups;   backups=$OUT
 section_nginx;     nginx_json=$OUT
 
 err_items=()
 for e in "${ERRORS[@]+"${ERRORS[@]}"}"; do err_items+=("$(jstr "$e")"); done
 
-printf '{"schema":1,"collected_epoch":%s,"hostname":%s,"os":%s,"uptime_s":%s,"memory":%s,"disks":%s,"docker":%s,"listening":%s,"ssh":%s,"firewall":%s,"updates":%s,"certs":%s,"backups":%s,"nginx":%s,"errors":[%s]}\n' \
+printf '{"schema":1,"collected_epoch":%s,"hostname":%s,"os":%s,"uptime_s":%s,"memory":%s,"disks":%s,"docker":%s,"listening":%s,"ssh":%s,"firewall":%s,"updates":%s,"certs":%s,"backups":%s,"nginx":%s,"packages":%s,"errors":[%s]}\n' \
   "$(jnum "$(date +%s)")" "$(jstr "${hostname_value:-}")" "$(jstr "${os_value:-}")" "$(jnum "$uptime_s")" \
-  "$memory" "$disks" "$docker_json" "$listening" "$ssh_json" "$firewall" "$updates" "$certs" "$backups" "$nginx_json" \
+  "$memory" "$disks" "$docker_json" "$listening" "$ssh_json" "$firewall" "$updates" "$certs" "$backups" "$nginx_json" "$packages" \
   "$(join_by_comma "${err_items[@]+"${err_items[@]}"}")"

@@ -7,6 +7,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from core import inventory
 from core.github import GitHubClient
 from core.sonarcloud import SonarCloudClient
 
@@ -137,6 +138,8 @@ def run_vps_audit(*, fetch=None, report: dict | None = None) -> dict:
     except (vps_runner.VpsError, vps_collector.ReportError) as exc:
         record_outcome(CheckOutcome(vps_collector.SOURCE, target, "vps_connection", ERROR, detail=str(exc)[:300]))
         return {"status": "error", "error": str(exc)}
+    if packages := vps_collector.installed_packages(report):
+        inventory.save_packages(target, packages)
     outcomes = vps_collector.evaluate(report, target)
     outcomes.append(CheckOutcome(vps_collector.SOURCE, target, "vps_connection", OK))
     for outcome in outcomes:

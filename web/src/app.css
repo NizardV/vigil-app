@@ -41,3 +41,11 @@ a.row:hover { background: var(--hover); }
 .good { color: var(--good); }
 .pill { font-size: 0.8125rem; padding: 1px 8px; border-radius: 6px; white-space: nowrap; border: 1px solid var(--line); }
 .pill.bad { background: var(--bad-bg); border-color: transparent; }
+
+.button { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 0.875rem; cursor: pointer; }
+.button:hover { background: var(--hover); }
+.button[aria-pressed='true'], .button[aria-current] { border-color: var(--accent); color: var(--accent); }
+.button.main { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+@media (pointer: coarse) { .button { min-height: 44px; } }

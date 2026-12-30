@@ -5,12 +5,12 @@ from django.utils import timezone
 
 
 def all_days() -> list[int]:
-    """Par défaut, un résumé chaque jour (0 = lundi … 6 = dimanche)."""
+    """Conservée pour les migrations 0001 et 0002, qui y font référence."""
     return list(range(7))
 
 
 class Theme(models.Model):
-    """Un sujet de veille (ex. « IA », « Sécurité ») : ses sources, son score minimal et son salon Discord."""
+    """Une thématique de veille (« IA », « Espace », « Escalade »…). Seules celles qui sont suivies sont collectées."""
 
     name = models.CharField(verbose_name="nom", max_length=100, unique=True)
     slug = models.SlugField(
@@ -18,23 +18,14 @@ class Theme(models.Model):
     )
     description = models.TextField(verbose_name="description", blank=True)
     keywords = ArrayField(models.CharField(max_length=60), default=list, blank=True)
-    digest_enabled = models.BooleanField(verbose_name="résumé actif", default=True)
-    digest_hour = models.PositiveSmallIntegerField(
-        verbose_name="heure du résumé",
-        default=7,
-        validators=[MaxValueValidator(23)],
-        help_text="Heure d'envoi du résumé, heure de Paris",
-    )
-    digest_days = ArrayField(
-        models.PositiveSmallIntegerField(validators=[MaxValueValidator(6)]),
-        default=all_days,
-        help_text="Jours d'envoi : 0 = lundi … 6 = dimanche (ex. [0] = chaque lundi, [0, 3] = lundi et jeudi)",
-    )
+    category = models.CharField(verbose_name="catégorie", max_length=40, default="Mes ajouts")
+    followed = models.BooleanField(verbose_name="suivie", default=True)
+    custom = models.BooleanField(verbose_name="ajoutée par moi", default=False)
     lookback_days = models.PositiveSmallIntegerField(
         verbose_name="jours couverts",
-        default=2,
+        default=7,
         validators=[MinValueValidator(1), MaxValueValidator(31)],
-        help_text="Ancienneté maximale (jours) des articles repris dans un résumé ; ~7 pour un résumé hebdomadaire",
+        help_text="Ancienneté maximale (jours) des articles collectés et suggérés",
     )
     min_score = models.FloatField(
         verbose_name="score minimal", default=5.0, validators=[MinValueValidator(1), MaxValueValidator(10)]
@@ -43,14 +34,13 @@ class Theme(models.Model):
         verbose_name="salon Discord",
         max_length=25,
         blank=True,
-        help_text="Identifiant du salon : nécessaire pour les boutons 👍/👎 (via le bot)",
+        help_text="Identifiant du salon qui reçoit les notifications de cette thématique (via le bot)",
     )
-    last_digest_on = models.DateField(verbose_name="dernier résumé", null=True, blank=True)
     created_at = models.DateTimeField(verbose_name="créé le", default=timezone.now)
 
     class Meta:
-        verbose_name = "thème"
-        verbose_name_plural = "thèmes"
+        verbose_name = "thématique"
+        verbose_name_plural = "thématiques"
         ordering = ["name"]
 
     def __str__(self) -> str:
@@ -75,8 +65,8 @@ class Source(models.Model):
     )
     kind = models.CharField(verbose_name="type", max_length=20, choices=Kind, default=Kind.RSS)
     active = models.BooleanField(verbose_name="active", default=True)
-    fetch_interval_hours = models.PositiveSmallIntegerField(
-        verbose_name="intervalle (h)", default=84, validators=[MinValueValidator(1), MaxValueValidator(168)]
+    fetch_interval_minutes = models.PositiveSmallIntegerField(
+        verbose_name="intervalle (min)", default=30, validators=[MinValueValidator(15), MaxValueValidator(10080)]
     )
     last_fetched_at = models.DateTimeField(verbose_name="dernière collecte", null=True, blank=True)
     last_error = models.CharField(verbose_name="dernière erreur", max_length=300, blank=True)
@@ -93,6 +83,25 @@ class Source(models.Model):
         return self.name or self.url
 
 
+class Story(models.Model):
+    """Un sujet du moment : plusieurs articles ou vidéos qui parlent du même événement."""
+
+    title = models.CharField(verbose_name="titre", max_length=200)
+    summary = models.TextField(verbose_name="résumé", blank=True)
+    followed = models.BooleanField(verbose_name="suivi", default=False)
+    created_at = models.DateTimeField(verbose_name="créé le", default=timezone.now)
+    updated_at = models.DateTimeField(verbose_name="dernier article le", default=timezone.now, db_index=True)
+    notified_at = models.DateTimeField(verbose_name="notifié le", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "sujet"
+        verbose_name_plural = "sujets"
+        ordering = ["-updated_at"]
+
+    def __str__(self) -> str:
+        return self.title
+
+
 class Article(models.Model):
     source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="articles", verbose_name="source")
     title = models.CharField(verbose_name="titre", max_length=500)
@@ -105,9 +114,12 @@ class Article(models.Model):
     analysis_failed = models.BooleanField(
         verbose_name="analyse abandonnée", default=False, help_text="Abandonné après plusieurs échecs d'analyse"
     )
-    digested_at = models.DateTimeField(
-        verbose_name="envoyé le", null=True, blank=True, help_text="Date d'envoi dans un résumé : jamais renvoyé"
+    image_url = models.CharField(verbose_name="image", max_length=1000, blank=True)
+    story = models.ForeignKey(
+        "Story", on_delete=models.SET_NULL, related_name="articles", verbose_name="sujet", null=True, blank=True
     )
+    opened_at = models.DateTimeField(verbose_name="ouvert le", null=True, blank=True)
+    saved_at = models.DateTimeField(verbose_name="mis de côté le", null=True, blank=True)
 
     class Meta:
         verbose_name = "article"
@@ -121,7 +133,12 @@ class Article(models.Model):
 
 class Analysis(models.Model):
     article = models.OneToOneField(Article, on_delete=models.CASCADE, related_name="analysis", verbose_name="article")
+    title_fr = models.CharField(verbose_name="titre français", max_length=200, blank=True)
     summary = models.TextField(verbose_name="résumé", blank=True)
+    tags = ArrayField(models.CharField(max_length=40), verbose_name="mots-clés", default=list, blank=True)
+    linux_packages = ArrayField(
+        models.CharField(max_length=60), verbose_name="paquets Linux touchés", default=list, blank=True
+    )
     key_points = ArrayField(models.TextField(), default=list, blank=True)
     relevance_score = models.FloatField(
         verbose_name="score de pertinence", validators=[MinValueValidator(1), MaxValueValidator(10)]
@@ -169,6 +186,8 @@ class Feedback(models.Model):
 
 
 class Digest(models.Model):
+    """Historique des résumés envoyés sur Discord jusqu'en décembre 2026. Plus rien ne l'alimente."""
+
     theme = models.ForeignKey(Theme, on_delete=models.CASCADE, related_name="digests")
     content = models.TextField(blank=True)
     article_count = models.PositiveSmallIntegerField(default=0)

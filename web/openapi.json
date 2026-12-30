@@ -76,6 +76,306 @@
           }
         }
       }
+    },
+    "/api/watch": {
+      "get": {
+        "operationId": "config_api_watch_page",
+        "summary": "Page",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "theme",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Theme"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "saved",
+            "schema": {
+              "default": false,
+              "title": "Saved",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Watch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watch/stories/{story_id}": {
+      "get": {
+        "operationId": "config_api_watch_story_detail",
+        "summary": "Story Detail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "story_id",
+            "schema": {
+              "title": "Story Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "config_api_watch_follow_story",
+        "summary": "Follow Story",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "story_id",
+            "schema": {
+              "title": "Story Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Followed"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/watch/articles/{article_id}": {
+      "post": {
+        "operationId": "config_api_watch_change_article",
+        "summary": "Change Article",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "article_id",
+            "schema": {
+              "title": "Article Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticleChange"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/watch/themes": {
+      "get": {
+        "operationId": "config_api_watch_themes",
+        "summary": "Themes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ThemeOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "config_api_watch_add_theme",
+        "summary": "Add Theme",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Name"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/watch/themes/{theme_id}": {
+      "post": {
+        "operationId": "config_api_watch_follow_theme",
+        "summary": "Follow Theme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "theme_id",
+            "schema": {
+              "title": "Theme Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Followed"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "delete": {
+        "operationId": "config_api_watch_delete_theme",
+        "summary": "Delete Theme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "theme_id",
+            "schema": {
+              "title": "Theme Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/watch/themes/{theme_id}/sources": {
+      "post": {
+        "operationId": "config_api_watch_add_source",
+        "summary": "Add Source",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "theme_id",
+            "schema": {
+              "title": "Theme Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Url"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/watch/sources/{source_id}": {
+      "delete": {
+        "operationId": "config_api_watch_delete_source",
+        "summary": "Delete Source",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "schema": {
+              "title": "Source Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -472,6 +772,418 @@
           "pulls"
         ],
         "title": "Repo",
+        "type": "object"
+      },
+      "Item": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "theme": {
+            "title": "Theme",
+            "type": "string"
+          },
+          "is_video": {
+            "title": "Is Video",
+            "type": "boolean"
+          },
+          "image": {
+            "title": "Image",
+            "type": "string"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "liked": {
+            "title": "Liked",
+            "type": "boolean"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "url",
+          "source",
+          "theme",
+          "is_video",
+          "image",
+          "published_at",
+          "reason",
+          "kind",
+          "liked",
+          "saved"
+        ],
+        "title": "Item",
+        "type": "object"
+      },
+      "StoryRow": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "sources": {
+            "title": "Sources",
+            "type": "integer"
+          },
+          "followed": {
+            "title": "Followed",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "image": {
+            "title": "Image",
+            "type": "string"
+          },
+          "server": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server"
+          },
+          "concerned": {
+            "title": "Concerned",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "sources",
+          "followed",
+          "updated_at",
+          "image",
+          "server",
+          "concerned"
+        ],
+        "title": "StoryRow",
+        "type": "object"
+      },
+      "ThemeChip": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ThemeChip",
+        "type": "object"
+      },
+      "Watch": {
+        "properties": {
+          "themes": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeChip"
+            },
+            "title": "Themes",
+            "type": "array"
+          },
+          "stories": {
+            "items": {
+              "$ref": "#/components/schemas/StoryRow"
+            },
+            "title": "Stories",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "themes",
+          "stories",
+          "items"
+        ],
+        "title": "Watch",
+        "type": "object"
+      },
+      "StoryDetail": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "sources": {
+            "title": "Sources",
+            "type": "integer"
+          },
+          "followed": {
+            "title": "Followed",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "image": {
+            "title": "Image",
+            "type": "string"
+          },
+          "server": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server"
+          },
+          "concerned": {
+            "title": "Concerned",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "sources",
+          "followed",
+          "updated_at",
+          "image",
+          "server",
+          "concerned",
+          "items"
+        ],
+        "title": "StoryDetail",
+        "type": "object"
+      },
+      "Followed": {
+        "properties": {
+          "followed": {
+            "title": "Followed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "followed"
+        ],
+        "title": "Followed",
+        "type": "object"
+      },
+      "ArticleChange": {
+        "description": "Seuls les champs présents sont appliqués.",
+        "properties": {
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "saved": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved"
+          },
+          "opened": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened"
+          }
+        },
+        "title": "ArticleChange",
+        "type": "object"
+      },
+      "SourceOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "failing": {
+            "title": "Failing",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "kind",
+          "failing"
+        ],
+        "title": "SourceOut",
+        "type": "object"
+      },
+      "ThemeOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "followed": {
+            "title": "Followed",
+            "type": "boolean"
+          },
+          "custom": {
+            "title": "Custom",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "category",
+          "followed",
+          "custom",
+          "sources"
+        ],
+        "title": "ThemeOut",
+        "type": "object"
+      },
+      "Name": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "Name",
+        "type": "object"
+      },
+      "Url": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "Url",
         "type": "object"
       }
     }

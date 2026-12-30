@@ -7,8 +7,9 @@
 	const PAGES: Entry[] = [
 		{ label: 'Accueil', hint: 'Page', href: '/' },
 		{ label: 'Sécurité', hint: 'Page', href: '/securite' },
-		{ label: 'Articles de veille', hint: 'Réglages', href: '/admin/watch/article/' },
-		{ label: 'Sources de veille', hint: 'Réglages', href: '/admin/watch/source/' },
+		{ label: 'Veille', hint: 'Page', href: '/veille' },
+		{ label: 'À lire plus tard', hint: 'Veille', href: '/veille?plus-tard=1' },
+		{ label: 'Choisir mes thématiques', hint: 'Veille', href: '/veille/thematiques' },
 		{ label: 'Projets', hint: 'Réglages', href: '/admin/core/project/' },
 		{ label: 'Dépôts suivis', hint: 'Réglages', href: '/admin/projects/trackedrepo/' },
 		{ label: 'Sites surveillés', hint: 'Réglages', href: '/admin/system/sitestatus/' },

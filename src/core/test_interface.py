@@ -52,7 +52,7 @@ class PageTests(TestCase):
         with tempfile.TemporaryDirectory() as folder:
             Path(folder, "app.html").write_text("<p>Vigil</p>", encoding="utf-8")
             with override_settings(WEB_ROOT=Path(folder)):
-                for url in ("/", "/projets/3", "/securite"):
+                for url in ("/", "/projets/3", "/securite", "/veille", "/veille/thematiques", "/veille/sujets/3"):
                     with self.subTest(url=url):
                         response = self.client.get(url)
                         self.assertContains(response, "Vigil")

@@ -291,6 +291,14 @@ CHECKS = (
 )
 
 
+def installed_packages(report: dict) -> dict[str, str]:
+    """{paquet: version}, ou {} si le script installé sur le serveur est trop ancien pour les relever."""
+    packages = report.get("packages")
+    if not isinstance(packages, dict):
+        return {}
+    return {_text(name, 100): _text(version, 100) for name, version in list(packages.items())[:5000]}
+
+
 def evaluate(report: dict, target: str) -> list[CheckOutcome]:
     return [check(report, target) for check in CHECKS]
 

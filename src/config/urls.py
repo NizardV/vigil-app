@@ -11,6 +11,9 @@ urlpatterns = [
     path("", web_app, name="home"),
     path("projets/<int:project_id>", web_app),
     path("securite", web_app),
+    path("veille", web_app),
+    path("veille/thematiques", web_app),
+    path("veille/sujets/<int:story_id>", web_app),
     path("api/", api.urls),
     # Second facteur (ADR 0007) : avant admin/ pour ne pas être capturé par l'admin.
     path("admin/2fa/", two_factor.verify, name="two_factor_verify"),

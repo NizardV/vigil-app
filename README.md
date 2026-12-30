@@ -2,7 +2,7 @@
 
 Plateforme personnelle d'automatisation et de veille, déployée sur https://vigil.nizard.dev.
 
-- **Veille** : flux RSS de sources fiables, résumés et notation par Gemini, un résumé Discord par thème
+- **Veille** : flux RSS de sources fiables, sujets du moment et suggestions personnelles sur `/veille`, thématiques au choix ; Discord prévient, sans envoyer les articles
   (Cybersécurité, Juridique, Technologique) chaque lundi à 9h (Paris), avec boutons 👍/👎.
 - **Sécurité** : audits des dépôts GitHub et du VPS, alertes Discord dédupliquées, synchro Notion.
 - **Projets** : suivi de l'activité des dépôts GitHub.

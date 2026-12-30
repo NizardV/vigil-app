@@ -235,12 +235,19 @@ SONARCLOUD_PROJECTS = [
 ]
 SONARCLOUD_TOKEN = os.environ.get("SONARCLOUD_TOKEN", "")  # optionnel : projet privé uniquement (SECRET)
 
-# --- Module watch : veille RSS analysée par Gemini, résumés Discord avec boutons 👍/👎 ---
+# --- Module watch : veille analysée par Gemini, page Veille de l'interface, notifications Discord ---
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")  # SECRET
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-# Plafond d'analyses par passage (toutes les 20 min) : borne le coût si une source se met à publier en masse.
-WATCH_MAX_ANALYSES_PER_RUN = int(os.environ.get("WATCH_MAX_ANALYSES_PER_RUN", "30"))
-# Bot Discord : nécessaire aux boutons 👍/👎. Le jeton est un SECRET ; la clé publique vérifie la signature des clics.
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+# Plafond de dépense par jour, en dollars. Prix par million de jetons du modèle ci-dessus : à revoir avec lui.
+AI_DAILY_BUDGET = float(os.environ.get("AI_DAILY_BUDGET", "0.15"))
+AI_INPUT_PRICE = float(os.environ.get("AI_INPUT_PRICE", "0.30"))
+AI_OUTPUT_PRICE = float(os.environ.get("AI_OUTPUT_PRICE", "2.50"))
+# Articles analysés au plus par passage (tous les quarts d'heure).
+WATCH_MAX_ANALYSES_PER_RUN = int(os.environ.get("WATCH_MAX_ANALYSES_PER_RUN", "60"))
+# Adresse publique de Vigil, pour les liens envoyés sur Discord.
+VIGIL_URL = os.environ.get("VIGIL_URL", "https://vigil.nizard.dev").rstrip("/")
+# Bot Discord : envoie les notifications ; reçoit aussi les clics 👍/👎 des anciens résumés.
+# Le jeton est un SECRET ; la clé publique vérifie la signature des clics.
 DISCORD_BOT_TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "")
 DISCORD_PUBLIC_KEY = os.environ.get("DISCORD_PUBLIC_KEY", "")
 

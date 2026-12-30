@@ -84,9 +84,9 @@ class TaskTests(TestCase):
 
         app.perform_import_paths()
         crons = {name: p.cron for (name, _), p in app.periodic_registry.periodic_tasks.items()}
-        self.assertEqual(crons["watch.fetch_sources"], "7 * * * *")
-        self.assertEqual(crons["watch.analyze_pending"], "17,37,57 * * * *")
-        self.assertEqual(crons["watch.send_digests"], "3 * * * *")
+        self.assertEqual(crons["watch.fetch_sources"], "*/15 * * * *")
+        self.assertEqual(crons["watch.analyze_pending"], "5,20,35,50 * * * *")
+        self.assertEqual(crons["watch.update_stories"], "25 5-21 * * *")
 
     def test_analyse_interrompue_fait_echouer_la_tache_pour_alerter(self):
         """Sinon la veille s'arrêterait en silence quand la clé Gemini expire ou que le quota est atteint."""
@@ -104,15 +104,6 @@ class TaskTests(TestCase):
         for result in ({"status": "ok", "analyzed": 3, "stopped": ""}, {"status": "not_configured"}):
             with mock.patch("modules.watch.tasks.services.run_analysis", return_value=result):
                 self.assertEqual(tasks.analyze_pending(timestamp=0), result)
-
-    def test_resume_non_envoye_fait_echouer_la_tache(self):
-        from . import tasks
-
-        failed = {"status": "error", "themes": 1, "results": [{"status": "error", "theme": "ia"}]}
-        with mock.patch("modules.watch.tasks.services.run_digests", return_value=failed):
-            with self.assertRaises(RuntimeError) as ctx:
-                tasks.send_digests(timestamp=0)
-        self.assertIn("ia", str(ctx.exception))
 
     def test_une_source_en_echec_ne_fait_pas_echouer_la_collecte(self):
         from . import tasks

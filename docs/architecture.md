@@ -33,7 +33,7 @@ Les modules ne s'appellent pas entre eux : ils partagent uniquement `core`. Les 
 | Synchro Notion (`core/notion.py` + `modules/security/notion_sync.py`) | **fait et testé avec un faux Notion** ; écriture réelle à valider une fois le jeton créé |
 | Audit du VPS (script `infra/audit/vigil-audit.sh`, SSH restreint, `collectors/vps.py`) | **code fait et testé sur des conteneurs ; installation sur le VPS à faire** |
 | `modules/security` (audit GitHub : Dependabot, code scanning, secret scanning, protection de branche ; cycle de vie des constats, couverture, tâche quotidienne 05:00) | **MVP fait et vérifié sur les vrais dépôts** ; infra/VPS, Trivy, notifications Discord, Notion à faire |
-| `modules/watch` (veille RSS, analyse Gemini, résumés Discord, boutons 👍/👎, import de l'ancienne base) | **fait et testé (359 tests)** ; envoi réel Discord, appels Gemini et import sur la vraie base à valider |
+| `modules/watch` (collecte, analyse Gemini, sujets du moment, suggestions, notifications Discord) | **fait et testé** ; voir [ADR 0010](adr/0010-veille-par-suggestions.md) |
 | Authentification | Django (admin) ; 2FA et inscription à décider |
 | Frontend | interface SvelteKit (`web/`) sur l'API en lecture seule `config/api.py` ; admin Django pour les réglages (ADR 0004) |
 | Tâches de fond | **Procrastinate câblé** (ADR 0003) : `projects.sync_repos` toutes les heures (quotidienne à 04:00 à l'origine), réessais x3, verrou anti-doublon ; vérifié de bout en bout (job `succeeded`, 0 → 16 repos) |
