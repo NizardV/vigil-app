@@ -36,11 +36,11 @@ class AdminThemeTests(TestCase):
             with self.subTest(path=path):
                 self.assertIsNotNone(finders.find(path))
 
-    def test_connexion_directe_renvoie_vers_l_admin(self):
+    def test_connexion_directe_renvoie_vers_l_accueil(self):
         """Le formulaire d'unfold n'envoie pas de « next » : sans LOGIN_REDIRECT_URL, on finissait sur une 404."""
         self.client.logout()
         response = self.client.post(reverse("admin:login"), {"username": "root", "password": "x" * 16})
-        self.assertRedirects(response, reverse("admin:index"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("home"), fetch_redirect_response=False)
 
     def test_connexion_requise(self):
         self.client.logout()

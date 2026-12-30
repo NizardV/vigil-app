@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "allauth.account",
     "allauth.idp.oidc",
     # Socle puis modules metier
+    "ninja",  # API de l'interface (config/api.py)
     "procrastinate.contrib.django",
     "core",
     "modules.projects",
@@ -120,10 +121,16 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Interface (SvelteKit, dossier web/) : fichiers compilés, servis par WhiteNoise. La page elle-même passe par une vue
+# qui exige la connexion (config/views.py). Dossier absent (dev sans compilation) : la racine renvoie vers l'admin.
+WEB_ROOT = BASE_DIR.parent / "web" / "build"
+if WEB_ROOT.is_dir():
+    WHITENOISE_ROOT = WEB_ROOT
+    WHITENOISE_IMMUTABLE_FILE_TEST = r"^/_app/immutable/"  # noms contenant une empreinte : cache permanent
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "/admin/login/"
-# Après connexion sans « next » : l'admin (le formulaire de connexion d'unfold ne transmet pas de « next » par défaut).
-LOGIN_REDIRECT_URL = "admin:index"
+# Après connexion sans « next » : l'accueil (le formulaire d'unfold ne transmet pas de « next »).
+LOGIN_REDIRECT_URL = "home"
 
 # --- Authentification renforcée (ADR 0007) ---
 # Double authentification obligatoire pour toute session connectée (core/two_factor.py). Désactivable en dev local.

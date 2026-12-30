@@ -156,6 +156,20 @@ def run_sonarcloud_audit(client: SonarCloudClient | None = None) -> dict:
     return {"status": "ok", "checks": len(outcomes), "by_status": dict(Counter(o.status for o in outcomes))}
 
 
+def open_findings() -> list[Finding]:
+    """Constats ouverts, du plus grave au moins grave."""
+    return list(Finding.objects.filter(status=Finding.Status.OPEN))
+
+
+def finding_repo(finding: Finding) -> str | None:
+    """Nom complet du dépôt concerné, ou None si le constat ne vise pas un dépôt (serveur)."""
+    if finding.source == "github":
+        return finding.target
+    if finding.source == "sonarcloud":
+        return finding.target.replace("_", "/", 1)  # clé SonarCloud : « NizardV_vigil-app »
+    return None
+
+
 def summary() -> dict:
     """Vue d'ensemble : constats ouverts par gravité + couverture des contrôles."""
     open_findings = Finding.objects.filter(status=Finding.Status.OPEN)

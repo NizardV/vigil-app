@@ -1,4 +1,11 @@
 # Image de production de Vigil (web + worker partagent la même image).
+FROM node:26-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-fund
+COPY web ./
+RUN npm run build
+
 FROM python:3.15-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
@@ -15,6 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssh-client 
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY src ./src
+COPY --from=web /web/build ./web/build
 # collectstatic n'a besoin d'aucun secret ni d'aucune vraie base (valeur factice exigée par les réglages).
 RUN DJANGO_DEBUG=1 POSTGRES_DB=build python src/manage.py collectstatic --noinput && chown -R vigil /app/src
 USER vigil

@@ -4,13 +4,13 @@ from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import QuerySet
+from django.db.models import Max, QuerySet
 from django.utils import timezone
 
-from core.github import GitHubClient
+from core.github import GitHubClient, GitHubError
 from core.models import Project
 
-from .models import TrackedRepo
+from .models import PullRequest, TrackedRepo
 
 INACTIVITY_DAYS = 90
 MISSING_GRACE = timedelta(days=7)  # un dépôt absent de GitHub est gardé ce délai avant d'être retiré
@@ -85,6 +85,10 @@ def repos_to_attach() -> QuerySet[TrackedRepo]:
     )
 
 
+def last_sync() -> datetime | None:
+    return TrackedRepo.objects.filter(missing_since__isnull=True).aggregate(at=Max("synced_at"))["at"]
+
+
 def create_projects(repos: QuerySet[TrackedRepo]) -> int:
     """Rattache chaque dépôt sans projet à un projet du même nom (créé au besoin) ; renvoie le nombre rattaché."""
     count = 0
@@ -97,5 +101,43 @@ def create_projects(repos: QuerySet[TrackedRepo]) -> int:
     return count
 
 
+def fetch_open_pull_requests(client: GitHubClient, owner: str) -> list[dict]:
+    """PR ouvertes de tous les dépôts non archivés, en une recherche (1 000 au plus, limite de GitHub)."""
+    query = f"is:pr is:open archived:false user:{owner}"
+    items: list[dict] = []
+    for page in range(1, 11):
+        found = client.get("/search/issues", {"q": query, "per_page": 100, "page": page})
+        if found.get("incomplete_results"):
+            raise GitHubError(0, "recherche des PR incomplète")  # sinon des PR ouvertes disparaîtraient à tort
+        items += found["items"]
+        if len(items) >= found["total_count"] or not found["items"]:
+            break
+    return items
+
+
+@transaction.atomic
+def sync_pull_requests(raw: list[dict]) -> int:
+    """Remplace la liste des PR ouvertes ; renvoie le nombre enregistré."""
+    repos = {repo.full_name: repo for repo in TrackedRepo.objects.all()}
+    pulls = {}
+    for item in raw:
+        repo = repos.get(item["repository_url"].split("/repos/", 1)[1])
+        if repo:  # clé : la recherche peut renvoyer deux fois une PR si la liste bouge entre deux pages
+            pulls[repo.pk, item["number"]] = PullRequest(
+                repo=repo,
+                number=item["number"],
+                title=item["title"][:300],
+                url=item["html_url"],
+                author=(item.get("user") or {}).get("login", ""),
+                is_draft=item.get("draft") or False,
+                opened_at=_parse_date(item["created_at"]),
+            )
+    PullRequest.objects.all().delete()
+    PullRequest.objects.bulk_create(pulls.values())
+    return len(pulls)
+
+
 def run_sync() -> int:
-    return sync_repos(fetch_repos(settings.GITHUB_OWNER, settings.GITHUB_TOKEN))
+    count = sync_repos(fetch_repos(settings.GITHUB_OWNER, settings.GITHUB_TOKEN))
+    sync_pull_requests(fetch_open_pull_requests(GitHubClient(settings.GITHUB_TOKEN), settings.GITHUB_OWNER))
+    return count
