@@ -64,6 +64,8 @@ def record_outcome(outcome: CheckOutcome) -> None:
             continue
         if obs.severity > finding.severity:
             finding.notified_at = None  # aggravé : à notifier de nouveau
+            if finding.status == Finding.Status.IGNORED:
+                finding.status = Finding.Status.OPEN  # ignoré quand il était moins grave : à revoir
         finding.severity, finding.title, finding.detail, finding.url = (
             obs.severity,
             obs.title,
@@ -162,6 +164,19 @@ def run_sonarcloud_audit(client: SonarCloudClient | None = None) -> dict:
 def open_findings() -> list[Finding]:
     """Constats ouverts, du plus grave au moins grave."""
     return list(Finding.objects.filter(status=Finding.Status.OPEN))
+
+
+def ignored_findings() -> list[Finding]:
+    return list(Finding.objects.filter(status=Finding.Status.IGNORED))
+
+
+def set_ignored(finding_id: int, ignored: bool, note: str = "") -> bool:
+    """Ignore un constat ouvert, ou remet un constat ignoré. Faux s'il a été résolu ou supprimé entre-temps."""
+    states = (Finding.Status.OPEN, Finding.Status.IGNORED)
+    changes = {"status": Finding.Status.IGNORED if ignored else Finding.Status.OPEN}
+    if ignored:
+        changes["note"] = note.replace("\x00", "").strip()[:500]
+    return bool(Finding.objects.filter(pk=finding_id, status__in=states).update(**changes))
 
 
 def finding_repo(finding: Finding) -> str | None:

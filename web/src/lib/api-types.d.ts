@@ -55,6 +55,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Project */
+        post: operations["config_api_add_project"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Site */
+        post: operations["config_api_add_site"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sites/{site_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Site */
+        delete: operations["config_api_delete_site"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/findings/{finding_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Finding */
+        post: operations["config_api_change_finding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/watch": {
         parameters: {
             query?: never;
@@ -181,12 +249,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** LooseRepo */
+        LooseRepo: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
         /** Overview */
         Overview: {
             /** Todo */
             todo: components["schemas"]["Todo"][];
             /** Projects */
             projects: components["schemas"]["ProjectRow"][];
+            /** Loose Repos */
+            loose_repos: components["schemas"]["LooseRepo"][];
             /** Server Findings */
             server_findings: number;
             /** Synced At */
@@ -215,6 +292,8 @@ export interface components {
         };
         /** Site */
         Site: {
+            /** Id */
+            id: number;
             /** Name */
             name: string;
             /** Url */
@@ -261,6 +340,8 @@ export interface components {
              * Format: date-time
              */
             first_seen: string;
+            /** Note */
+            note: string;
             /** Project Id */
             project_id: number | null;
             /** Project */
@@ -319,6 +400,53 @@ export interface components {
             pushed_at: string | null;
             /** Pulls */
             pulls: components["schemas"]["Pull"][];
+        };
+        /** Created */
+        Created: {
+            /** Id */
+            id: number;
+        };
+        /** NewProject */
+        NewProject: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Technologies
+             * @default []
+             */
+            technologies: string[];
+            /**
+             * Repos
+             * @default []
+             */
+            repos: number[];
+        };
+        /** NewSite */
+        NewSite: {
+            /** Url */
+            url: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Project Id */
+            project_id?: number | null;
+        };
+        /** FindingChange */
+        FindingChange: {
+            /** Ignored */
+            ignored: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** Item */
         Item: {
@@ -528,7 +656,9 @@ export interface operations {
     };
     config_api_findings: {
         parameters: {
-            query?: never;
+            query?: {
+                ignored?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -543,6 +673,98 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FindingOut"][];
                 };
+            };
+        };
+    };
+    config_api_add_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProject"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+        };
+    };
+    config_api_add_site: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Site"];
+                };
+            };
+        };
+    };
+    config_api_delete_site: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    config_api_change_finding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

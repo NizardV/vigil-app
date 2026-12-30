@@ -1,8 +1,16 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import AddProject from '#lib/AddProject.svelte';
+	import AddSite from '#lib/AddSite.svelte';
 	import type { Site } from '#lib/api.ts';
 	import { ago, count } from '#lib/format.ts';
 
 	let { data } = $props();
+
+	// La fenêtre ouverte vit dans l'adresse : la recherche (Ctrl+K) peut y mener.
+	let adding = $derived(page.url.searchParams.get('ajouter'));
+	const close = () => page.url.search && goto('/', { replace: true, reset: false });
 
 	function sites(list: Site[]): { text: string; tone: string } {
 		const down = list.filter((s) => !s.is_up).length;
@@ -35,7 +43,13 @@
 	</div>
 {/if}
 
-<h2>Projets</h2>
+<div class="heading">
+	<h2>Projets</h2>
+	<div class="actions">
+		<a class="button" href="/?ajouter=projet" data-sveltekit-reset="off">Ajouter un projet</a>
+		<a class="button" href="/?ajouter=site" data-sveltekit-reset="off">Surveiller un site</a>
+	</div>
+</div>
 <div class="panel projects">
 	<div class="head soft small" aria-hidden="true">
 		<span>Projet</span><span>Site</span><span>PR ouvertes</span><span>Sécurité</span><span>Dernier push</span>
@@ -52,10 +66,10 @@
 				{project.findings}<span class="unit">&nbsp;{project.findings === 1 ? 'constat' : 'constats'}</span>
 				{#if project.findings_high}<span class="pill bad">{count(project.findings_high, 'grave', 'graves')}</span>{/if}
 			</span>
-			<span class="soft"><span class="unit">Push </span>{ago(project.last_push)}</span>
+			<span class="soft"><span class="unit">Push&nbsp;</span>{ago(project.last_push)}</span>
 		</a>
 	{:else}
-		<p class="empty">Aucun projet. <a class="link" href="/admin/projects/trackedrepo/" data-sveltekit-reload>Créer des projets à partir des dépôts</a></p>
+		<p class="empty">Aucun projet pour le moment.</p>
 	{/each}
 </div>
 
@@ -64,6 +78,9 @@
 		<a class="link" href="/securite?projet=serveur">{count(data.server_findings, 'constat', 'constats')} sur le serveur</a>
 	</p>
 {/if}
+
+{#if adding === 'projet'}<AddProject repos={data.loose_repos} onclose={close} />{/if}
+{#if adding === 'site'}<AddSite projects={data.projects} onclose={close} />{/if}
 
 <style>
 	.ink { color: var(--ink); }

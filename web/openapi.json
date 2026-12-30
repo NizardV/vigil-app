@@ -58,7 +58,18 @@
       "get": {
         "operationId": "config_api_findings",
         "summary": "Findings",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ignored",
+            "schema": {
+              "default": false,
+              "title": "Ignored",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -74,6 +85,118 @@
               }
             }
           }
+        }
+      }
+    },
+    "/api/projects": {
+      "post": {
+        "operationId": "config_api_add_project",
+        "summary": "Add Project",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProject"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/sites": {
+      "post": {
+        "operationId": "config_api_add_site",
+        "summary": "Add Site",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Site"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSite"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/sites/{site_id}": {
+      "delete": {
+        "operationId": "config_api_delete_site",
+        "summary": "Delete Site",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "schema": {
+              "title": "Site Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/findings/{finding_id}": {
+      "post": {
+        "operationId": "config_api_change_finding",
+        "summary": "Change Finding",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "finding_id",
+            "schema": {
+              "title": "Finding Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindingChange"
+              }
+            }
+          },
+          "required": true
         }
       }
     },
@@ -380,6 +503,24 @@
   },
   "components": {
     "schemas": {
+      "LooseRepo": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "LooseRepo",
+        "type": "object"
+      },
       "Overview": {
         "properties": {
           "todo": {
@@ -394,6 +535,13 @@
               "$ref": "#/components/schemas/ProjectRow"
             },
             "title": "Projects",
+            "type": "array"
+          },
+          "loose_repos": {
+            "items": {
+              "$ref": "#/components/schemas/LooseRepo"
+            },
+            "title": "Loose Repos",
             "type": "array"
           },
           "server_findings": {
@@ -416,6 +564,7 @@
         "required": [
           "todo",
           "projects",
+          "loose_repos",
           "server_findings",
           "synced_at"
         ],
@@ -491,6 +640,10 @@
       },
       "Site": {
         "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -514,6 +667,7 @@
           }
         },
         "required": [
+          "id",
           "name",
           "url",
           "is_up",
@@ -587,6 +741,10 @@
             "title": "First Seen",
             "type": "string"
           },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
           "project_id": {
             "anyOf": [
               {
@@ -618,6 +776,7 @@
           "target",
           "url",
           "first_seen",
+          "note",
           "project_id",
           "project"
         ],
@@ -772,6 +931,100 @@
           "pulls"
         ],
         "title": "Repo",
+        "type": "object"
+      },
+      "Created": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "Created",
+        "type": "object"
+      },
+      "NewProject": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "technologies": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Technologies",
+            "type": "array"
+          },
+          "repos": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Repos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NewProject",
+        "type": "object"
+      },
+      "NewSite": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "NewSite",
+        "type": "object"
+      },
+      "FindingChange": {
+        "properties": {
+          "ignored": {
+            "title": "Ignored",
+            "type": "boolean"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ignored"
+        ],
+        "title": "FindingChange",
         "type": "object"
       },
       "Item": {

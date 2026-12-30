@@ -101,6 +101,31 @@ def create_projects(repos: QuerySet[TrackedRepo]) -> int:
     return count
 
 
+class ProjectError(Exception):
+    """Demande refusée. Le message est destiné à l'écran."""
+
+
+@transaction.atomic
+def add_project(name: str, description: str, technologies: list[str], repo_ids: list[int]) -> Project:
+    """Crée un projet et lui rattache des dépôts libres. Sans technologies saisies : les langages de ces dépôts."""
+    name = " ".join(name.replace("\x00", "").split())
+    if not 2 <= len(name) <= 100:
+        raise ProjectError("Le nom doit faire entre 2 et 100 caractères.")
+    if Project.objects.filter(name__iexact=name).exists():
+        raise ProjectError(f"Le projet « {name} » existe déjà.")
+    repos = list(repos_to_attach().filter(pk__in=repo_ids))
+    if len(repos) != len(set(repo_ids)):
+        raise ProjectError("Un des dépôts est déjà rattaché à un projet : recharge la page.")
+    wanted = [t.replace("\x00", "").strip()[:40] for t in technologies] or [repo.language for repo in repos]
+    project = Project.objects.create(
+        name=name,
+        description=description.replace("\x00", "").strip()[:2000],
+        technologies=list(dict.fromkeys(t for t in wanted if t))[:30],
+    )
+    TrackedRepo.objects.filter(pk__in=[repo.pk for repo in repos]).update(project=project)
+    return project
+
+
 def fetch_open_pull_requests(client: GitHubClient, owner: str) -> list[dict]:
     """PR ouvertes de tous les dépôts non archivés, en une recherche (1 000 au plus, limite de GitHub)."""
     query = f"is:pr is:open archived:false user:{owner}"

@@ -5,6 +5,7 @@ une **application** en panne sur un VPS qui tourne (ex. base de données arrêt�
 Une alerte après `FAILURES_BEFORE_ALERT` échecs d'affilée (un raté isolé n'alerte pas), puis une au retour.
 """
 
+import urllib.parse
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any
@@ -12,6 +13,7 @@ from typing import Any
 from django.utils import timezone
 
 from core import netfetch, notifications
+from core.models import Project
 
 from .models import SiteStatus
 
@@ -54,6 +56,37 @@ def _alert(send: Sender, title: str, description: str, color: int) -> bool:
 
 def sites_down() -> list[SiteStatus]:
     return list(SiteStatus.objects.filter(is_up=False))
+
+
+class SiteError(Exception):
+    """Demande refusée. Le message est destiné à l'écran."""
+
+
+def add_site(url: str, name: str = "", project: Project | None = None, *, fetch: Fetcher | None = None) -> SiteStatus:
+    """Ajoute un site à surveiller. Il doit déjà répondre : une faute de frappe déclencherait une fausse alerte."""
+    url = url.replace("\x00", "").strip()
+    if url and "://" not in url:
+        url = f"https://{url}"
+    try:
+        host = urllib.parse.urlsplit(url).hostname
+    except ValueError:
+        host = None
+    if not host or "." not in host or len(url) > 300:
+        raise SiteError("Cette adresse n'est pas valide.")
+    name = " ".join(name.replace("\x00", "").split()) or host[:100]
+    if len(name) > 100:
+        raise SiteError("Le nom doit faire 100 caractères au plus.")
+    if SiteStatus.objects.filter(url__in={url, url.rstrip("/"), url.rstrip("/") + "/"}).exists():
+        raise SiteError("Ce site est déjà surveillé.")
+    if SiteStatus.objects.filter(name__iexact=name).exists():
+        raise SiteError(f"Un site surveillé s'appelle déjà « {name} » : choisis un autre nom.")
+    if error := _probe(url, fetch or netfetch.fetch_public):
+        raise SiteError(f"Ce site ne répond pas correctement : {error}")
+    return SiteStatus.objects.create(name=name, url=url, project=project, last_checked_at=timezone.now())
+
+
+def remove_site(site_id: int) -> None:
+    SiteStatus.objects.filter(pk=site_id).delete()
 
 
 def _save_state(status: SiteStatus) -> None:

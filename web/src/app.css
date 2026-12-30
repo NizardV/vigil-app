@@ -48,4 +48,5 @@ a.row:hover { background: var(--hover); }
 .button.main { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.heading > h2 + * { margin-bottom: 0.75rem; }
 @media (pointer: coarse) { .button { min-height: 44px; } }

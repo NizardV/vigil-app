@@ -1,6 +1,6 @@
 """API de l'interface (web/). Elle rassemble les modules par projet (ADR 0009).
 
-Tout est en lecture seule ici ; la veille (`api_watch.py`) modifie aussi. `config` peut dépendre des modules ; eux ne se
+`config` peut dépendre des modules ; eux ne se
 connaissent pas. Toute route exige un compte de l'admin, et la 2FA est imposée en amont par `Require2FAMiddleware`.
 Une route qui MODIFIE utilise `staff_write`, qui vérifie le jeton CSRF.
 """
@@ -8,14 +8,15 @@ Une route qui MODIFIE utilise `staff_write`, qui vérifie le jeton CSRF.
 from collections import defaultdict
 from datetime import datetime, timedelta
 
-from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from ninja import NinjaAPI, Schema
 from ninja.decorators import decorate_view
+from ninja.errors import HttpError
 
+from config.api_auth import staff, staff_write
 from config.api_watch import router as watch_router
 from core.models import Project
 from modules.projects import services as projects
@@ -25,11 +26,6 @@ from modules.system import uptime
 
 HIGH = 3  # gravité haute ou critique
 STALE_PR = timedelta(days=14)
-
-
-def staff(request: HttpRequest):
-    user = request.user
-    return user if user.is_authenticated and user.is_staff else None
 
 
 api = NinjaAPI(title="Vigil", version="1", auth=staff, docs_url=None, openapi_url=None)
@@ -45,6 +41,7 @@ class Todo(Schema):
 
 
 class Site(Schema):
+    id: int
     name: str
     url: str
     is_up: bool
@@ -64,9 +61,15 @@ class ProjectRow(Schema):
     last_push: datetime | None
 
 
+class LooseRepo(Schema):
+    id: int
+    name: str
+
+
 class Overview(Schema):
     todo: list[Todo]
     projects: list[ProjectRow]
+    loose_repos: list[LooseRepo]
     server_findings: int
     synced_at: datetime | None
 
@@ -99,8 +102,31 @@ class FindingOut(Schema):
     target: str
     url: str
     first_seen: datetime
+    note: str
     project_id: int | None
     project: str | None
+
+
+class NewProject(Schema):
+    name: str
+    description: str = ""
+    technologies: list[str] = []
+    repos: list[int] = []
+
+
+class NewSite(Schema):
+    url: str
+    name: str = ""
+    project_id: int | None = None
+
+
+class FindingChange(Schema):
+    ignored: bool
+    note: str = ""
+
+
+class Created(Schema):
+    id: int
 
 
 class ProjectDetail(Schema):
@@ -118,7 +144,9 @@ def _projects():
 
 
 def _site(site) -> Site:
-    return Site(name=site.name, url=site.url, is_up=site.is_up, since=site.changed_at, last_error=site.last_error)
+    return Site(
+        id=site.pk, name=site.name, url=site.url, is_up=site.is_up, since=site.changed_at, last_error=site.last_error
+    )
 
 
 def _short(full_name: str) -> str:
@@ -145,6 +173,7 @@ def _finding(finding, owners: dict[str, Project]) -> FindingOut:
         target=_short(repo) if repo else f"Serveur {finding.target}",
         url=finding.url,
         first_seen=finding.first_seen,
+        note=finding.note,
         project_id=project.pk if project else None,
         project=project.name if project else None,
     )
@@ -227,6 +256,7 @@ def overview(request):
     return Overview(
         todo=_todo(all_projects, findings),
         projects=rows,
+        loose_repos=[LooseRepo(id=r.pk, name=_short(r.full_name)) for r in projects.repos_to_attach()],
         server_findings=sum(f.project_id is None and f.target.startswith("Serveur ") for f in findings),
         synced_at=projects.last_sync(),
     )
@@ -273,6 +303,37 @@ def project_detail(request, project_id: int):
 
 @api.get("/findings", response=list[FindingOut])
 @decorate_view(never_cache)
-def findings(request):
+def findings(request, ignored: bool = False):
     owners = _owners(_projects())
-    return [_finding(f, owners) for f in security.open_findings()]
+    return [_finding(f, owners) for f in (security.ignored_findings() if ignored else security.open_findings())]
+
+
+@api.post("/projects", response=Created, auth=staff_write)
+def add_project(request, data: NewProject):
+    try:
+        project = projects.add_project(data.name, data.description, data.technologies, data.repos)
+    except projects.ProjectError as exc:
+        raise HttpError(400, str(exc)) from None
+    return Created(id=project.pk)
+
+
+@api.post("/sites", response=Site, auth=staff_write)
+def add_site(request, data: NewSite):
+    project = get_object_or_404(Project, pk=data.project_id) if data.project_id else None
+    try:
+        return _site(uptime.add_site(data.url, data.name, project))
+    except uptime.SiteError as exc:
+        raise HttpError(400, str(exc)) from None
+
+
+@api.delete("/sites/{int:site_id}", response={204: None}, auth=staff_write)
+def delete_site(request, site_id: int):
+    uptime.remove_site(site_id)
+    return 204, None
+
+
+@api.post("/findings/{int:finding_id}", response={204: None}, auth=staff_write)
+def change_finding(request, finding_id: int, data: FindingChange):
+    if not security.set_ignored(finding_id, data.ignored, data.note):
+        raise HttpError(404, "Cette alerte n'est plus d'actualité : recharge la page.")
+    return 204, None
