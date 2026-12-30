@@ -25,7 +25,7 @@ def to_attach_badge(request) -> str | None:
 class ProjectAdmin(ModelAdmin):
     list_display = ("name", "depots", "description", "sso_client")
     search_fields = ("name", "description")
-    fields = ("name", "description", "sso_client")
+    fields = ("name", "description", "technologies", "sso_client")
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(repo_count=Count("repos"))

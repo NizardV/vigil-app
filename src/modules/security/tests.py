@@ -3,6 +3,7 @@ from unittest import mock
 
 from django.core.management import call_command
 from django.test import TestCase
+from django.utils import timezone
 
 from core.github import GitHubError
 
@@ -48,6 +49,13 @@ class LifecycleTests(TestCase):
         Finding.objects.update(status=Finding.Status.IGNORED, note="faux positif")
         record_outcome(outcome())
         self.assertEqual(Finding.objects.get().status, Finding.Status.IGNORED)
+
+    def test_constat_ignore_qui_s_aggrave_se_rouvre(self):
+        record_outcome(outcome(severity=1))
+        Finding.objects.update(status=Finding.Status.IGNORED, notified_at=timezone.now())
+        record_outcome(outcome(severity=4))
+        finding = Finding.objects.get()
+        self.assertEqual((finding.status, finding.notified_at), (Finding.Status.OPEN, None))
 
     def test_controle_indisponible_ne_resout_rien(self):
         """Régression critique : 'on n'a pas pu regarder' ne doit JAMAIS fermer un constat."""

@@ -35,7 +35,7 @@ Les modules ne s'appellent pas entre eux : ils partagent uniquement `core`. Les 
 | `modules/security` (audit GitHub : Dependabot, code scanning, secret scanning, protection de branche ; cycle de vie des constats, couverture, tâche quotidienne 05:00) | **MVP fait et vérifié sur les vrais dépôts** ; infra/VPS, Trivy, notifications Discord, Notion à faire |
 | `modules/watch` (collecte, analyse Gemini, sujets du moment, suggestions, notifications Discord) | **fait et testé** ; voir [ADR 0010](adr/0010-veille-par-suggestions.md) |
 | Authentification | Django (admin) ; 2FA et inscription à décider |
-| Frontend | interface SvelteKit (`web/`) sur l'API en lecture seule `config/api.py` ; admin Django pour les réglages (ADR 0004) |
+| Frontend | interface SvelteKit (`web/`) sur l'API `config/api.py` (lecture, et actions directes protégées par jeton CSRF : `config/api_auth.py`) ; admin Django pour les réglages (ADR 0004) |
 | Tâches de fond | **Procrastinate câblé** (ADR 0003) : `projects.sync_repos` toutes les heures (quotidienne à 04:00 à l'origine), réessais x3, verrou anti-doublon ; vérifié de bout en bout (job `succeeded`, 0 → 16 repos) |
 | PostgreSQL de dev | fait : `infra/dev/postgres.py` (PostgreSQL 16 + pgvector, sans Docker) |
 | Docker / CI / NGINX | à réécrire pour Django (la CI doit démarrer un service PostgreSQL) |

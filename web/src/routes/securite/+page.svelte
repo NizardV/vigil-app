@@ -28,7 +28,11 @@
 
 <svelte:head><title>Sécurité | Vigil</title></svelte:head>
 
-<h1>{count(shown.length, 'constat ouvert', 'constats ouverts')}</h1>
+<div class="heading">
+	<h1>{data.ignored ? count(shown.length, 'alerte ignorée', 'alertes ignorées') : count(shown.length, 'constat ouvert', 'constats ouverts')}</h1>
+	<a class="link" href={data.ignored ? '/securite' : '/securite?ignorees=1'}>{data.ignored ? 'Retour aux constats ouverts' : 'Voir les alertes ignorées'}</a>
+</div>
+{#if data.ignored}<p class="soft">Une alerte ignorée qui s'aggrave revient d'elle-même dans les constats ouverts.</p>{/if}
 <div class="filters">
 	<label>
 		<span class="soft small">Gravité</span>
@@ -47,7 +51,7 @@
 		</select>
 	</label>
 </div>
-<Findings findings={shown} showProject />
+{#key data.ignored}<Findings findings={shown} showProject ignored={data.ignored} />{/key}
 
 <style>
 	.filters { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 20px; }

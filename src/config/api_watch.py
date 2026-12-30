@@ -2,26 +2,18 @@
 
 from datetime import datetime
 
-from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from ninja import Router, Schema
 from ninja.decorators import decorate_view
 from ninja.errors import HttpError
-from ninja.utils import check_csrf
 
+from config.api_auth import staff_write
 from modules.watch import services as watch
 from modules.watch.models import Article, Source, Story, Theme
 
 router = Router()
-
-
-def staff_write(request: HttpRequest):
-    if check_csrf(request):
-        raise HttpError(403, "Session expirée : recharge la page.")
-    user = request.user
-    return user if user.is_authenticated and user.is_staff else None
 
 
 class ThemeChip(Schema):

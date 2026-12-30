@@ -7,6 +7,9 @@
 	const PAGES: Entry[] = [
 		{ label: 'Accueil', hint: 'Page', href: '/' },
 		{ label: 'Sécurité', hint: 'Page', href: '/securite' },
+		{ label: 'Ajouter un projet', hint: 'Action', href: '/?ajouter=projet' },
+		{ label: 'Surveiller un site', hint: 'Action', href: '/?ajouter=site' },
+		{ label: 'Alertes ignorées', hint: 'Sécurité', href: '/securite?ignorees=1' },
 		{ label: 'Veille', hint: 'Page', href: '/veille' },
 		{ label: 'À lire plus tard', hint: 'Veille', href: '/veille?plus-tard=1' },
 		{ label: 'Choisir mes thématiques', hint: 'Veille', href: '/veille/thematiques' },
