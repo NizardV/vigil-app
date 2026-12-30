@@ -44,7 +44,17 @@ SERVER_COMMAND = "cd ~/vigil && docker compose --env-file vigil.env exec web pyt
 # pages nécessaires pour s'authentifier ou se déconnecter.
 # L'API d'*authentification* par passkey sert justement à valider le second facteur ; celle d'*enregistrement* reste
 # protégée (session validée exigée, par ce middleware et par django-otp-webauthn).
-EXEMPT_PREFIXES = ("/health/", "/watch/discord/", "/static/", "/webauthn/authentication/", "/webauthn/jsi18n/")
+# Connexion des projets personnels (ADR 0008) : adresses appelées par leurs serveurs, qui ignorent la session. La page
+# d'autorisation (/identity/o/authorize) n'en fait PAS partie : c'est elle qui exige le second facteur.
+EXEMPT_PREFIXES = (
+    "/health/",
+    "/watch/discord/",
+    "/static/",
+    "/webauthn/authentication/",
+    "/webauthn/jsi18n/",
+    "/.well-known/",
+    "/identity/o/api/",
+)
 
 
 # --- IP du client ---------------------------------------------------------------------------------------------

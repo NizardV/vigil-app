@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.13"
 
 [[package]]
@@ -337,6 +337,25 @@ wheels = [
 ]
 
 [[package]]
+name = "django-allauth"
+version = "65.23.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "asgiref" },
+    { name = "django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a4/94/2ea8025666f932f8a07f7d95b17b805db0da9eb1da8739f3f8fff1e59d45/django_allauth-65.23.4.tar.gz", hash = "sha256:d6e0db7cdd68bdfa4c01d6df4d4d6c7c03690277efb3f046f75d7344ecac318e", size = 2384011, upload-time = "2026-12-27T10:09:21.07Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2d/a9/0444174f42982a0056c8fd3ba049c80d80880d26de8cf98329a4e5b66364/django_allauth-65.23.4-py3-none-any.whl", hash = "sha256:2b555a519c9bcda9d57ae6ed8f04d465475728137a09f01deeb263eac01e7461", size = 2128645, upload-time = "2026-12-27T10:09:18.384Z" },
+]
+
+[package.optional-dependencies]
+idp-oidc = [
+    { name = "oauthlib" },
+    { name = "pyjwt", extra = ["crypto"] },
+]
+
+[[package]]
 name = "django-axes"
 version = "9.1.1"
 source = { registry = "https://pypi.org/simple" }
@@ -522,6 +541,15 @@ wheels = [
 ]
 
 [[package]]
+name = "oauthlib"
+version = "4.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/33/17/2bb072de0b990303c985f26869fd47bb179024a051f47e7f9d208eb92f8e/oauthlib-4.0.1.tar.gz", hash = "sha256:3d73febdb6faa00f277c81fb04be7b7586fb96fc3b7f0b9c772dada69a25ede7", size = 191219, upload-time = "2026-10-31T09:52:58.008Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/df/ef/3b8adde1b32a6f540758bff734d3442c621734c83708e5f02b0ba2f43b84/oauthlib-4.0.1-py3-none-any.whl", hash = "sha256:498a298876e996301950a5b053d12c31628bb7b895db03666430c69ce182eb61", size = 161934, upload-time = "2026-10-31T09:52:56.206Z" },
+]
+
+[[package]]
 name = "packaging"
 version = "26.3"
 source = { registry = "https://pypi.org/simple" }
@@ -665,6 +693,20 @@ wheels = [
 ]
 
 [[package]]
+name = "pyjwt"
+version = "2.15.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/43/ea/5194e52748b0da83d71e082d75496eaec6e58f419f5e184786ded517e6a9/pyjwt-2.15.1.tar.gz", hash = "sha256:4f259e80cdfb6b3fc18a7de51fd1ef9ec79652f25019bae68975ca2468a34df8", size = 121252, upload-time = "2026-09-28T18:40:42.598Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/50/ca/44de4e75f8aadc457f0634be3b542815078ded46dca30efb960edeecad6e/pyjwt-2.15.1-py3-none-any.whl", hash = "sha256:42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193", size = 33860, upload-time = "2026-09-28T18:40:41.429Z" },
+]
+
+[package.optional-dependencies]
+crypto = [
+    { name = "cryptography" },
+]
+
+[[package]]
 name = "pynacl"
 version = "1.6.2"
 source = { registry = "https://pypi.org/simple" }
@@ -804,6 +846,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "croniter" },
     { name = "django" },
+    { name = "django-allauth", extra = ["idp-oidc"] },
     { name = "django-axes" },
     { name = "django-otp" },
     { name = "django-otp-webauthn" },
@@ -828,6 +871,7 @@ dev = [
 requires-dist = [
     { name = "croniter", specifier = ">=6.2.4" },
     { name = "django", specifier = ">=6.1,<6.2" },
+    { name = "django-allauth", extras = ["idp-oidc"], specifier = ">=65.23.4,<66" },
     { name = "django-axes", specifier = ">=9.0,<9.2" },
     { name = "django-otp", specifier = ">=1.7,<1.9" },
     { name = "django-otp-webauthn", specifier = ">=0.10,<0.11" },

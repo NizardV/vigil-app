@@ -5,6 +5,7 @@ requires-python = ">=3.13"
 dependencies = [
     "croniter>=6.2.4",
     "django>=6.1,<6.2",
+    "django-allauth[idp-oidc]>=65.23.4,<66",
     "django-axes>=9.0,<9.2",
     "django-otp>=1.7,<1.9",
     "django-otp-webauthn>=0.10,<0.11",

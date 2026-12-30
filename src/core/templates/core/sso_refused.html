@@ -1,0 +1,9 @@
+{% extends "unfold/layouts/unauthenticated.html" %}
+{% load unfold %}
+
+{% block title %}{{ title }} | Vigil{% endblock %}
+
+{% block content %}
+    {% include "unfold/helpers/unauthenticated_title.html" with title=title subtitle="Vigil" %}
+    <p class="text-sm">{{ reason }}</p>
+{% endblock %}

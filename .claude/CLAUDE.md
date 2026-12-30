@@ -15,6 +15,7 @@ Priorités : **stabilité, maintenabilité, sécurité**.
 - [ADR 0004](../docs/adr/0004-frontend-progressif-admin-puis-sveltekit-spa.md) — admin Django, puis **SvelteKit en SPA** statique
 - [ADR 0006](../docs/adr/0006-theme-admin-django-unfold.md) — thème de l'admin **django-unfold** (tableau de bord, pastilles)
 - [ADR 0007](../docs/adr/0007-authentification-renforcee.md) — **2FA** obligatoire (TOTP ou passkey), blocage des tentatives
+- [ADR 0008](../docs/adr/0008-serveur-de-connexion-openid-connect.md) — Vigil est le **serveur de connexion** des projets personnels privés (OpenID Connect)
 
 Plan et état de la migration : `docs/architecture.md`.
 
@@ -38,7 +39,7 @@ docs/                architecture, ADR, runbooks
 
 ## Commandes
 
-Toutes depuis la racine du repo. Python 3.13 géré par `uv`.
+Toutes depuis la racine du repo. Python 3.15 (comme en production) géré par `uv`.
 
 ```
 # PostgreSQL local (obligatoire). Option recommandée : Docker (même image que la prod).
@@ -76,9 +77,9 @@ PYTHONPATH=src uv run lint-imports             # frontières entre modules
 
 ## Stack
 
-Django 6.1 · Python 3.13 · PostgreSQL 16 (sans pgvector, ADR 0005) partout (dev, tests, prod) ·
+Django 6.1 · Python 3.15 · PostgreSQL 16 (sans pgvector, ADR 0005) partout (dev, tests, prod) ·
 `uv` · ruff · import-linter · Docker Compose + NGINX · Gemini · Discord · Notion API · GitHub API ·
-django-unfold (admin).
+django-unfold (admin) · django-allauth (serveur OpenID Connect).
 
 ## Conventions
 
@@ -99,7 +100,10 @@ django-unfold (admin).
   appareil seulement ; ensuite `manage.py reset_2fa <compte>` sur le serveur. Un nouveau chemin public (webhook…)
   doit être ajouté à `EXEMPT_PREFIXES`. Tests : `core.testing.login_verified(client, user)` au lieu de `force_login`.
 - **Blocage après 5 échecs / IP pendant 1 h** (django-axes ; débloquer : `manage.py axes_reset_ip <ip>`). Alertes
-  #security-alerts : blocage, nouvel appareil 2FA, code de secours utilisé.
+  #security-alerts : blocage, nouvel appareil 2FA, code de secours utilisé, nouvelle application connectée.
+- **Connexion des projets personnels** (ADR 0008, `core/sso.py`) : code d'autorisation + PKCE + secret uniquement. Ne pas
+  inclure `allauth.urls` ni `allauth.idp.urls` : ils ouvrent des pages volontairement fermées. `/identity/o/authorize`
+  ne doit JAMAIS être dans `EXEMPT_PREFIXES`. Ajouter un projet : `docs/runbooks/connexion-projets.md`.
 
 ## Déploiement
 

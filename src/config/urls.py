@@ -14,6 +14,7 @@ urlpatterns = [
     # API des passkeys (django-otp-webauthn) : l'enregistrement exige une session déjà validée par la 2FA.
     path("webauthn/", include("django_otp_webauthn.urls", namespace="otp_webauthn")),
     path("admin/", admin.site.urls),
+    path("", include("core.sso_urls")),  # connexion des projets personnels (ADR 0008)
     path("health/", health, name="health"),
     path("projects/", include("modules.projects.urls")),
     path("watch/", include("modules.watch.urls")),
