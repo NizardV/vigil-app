@@ -44,6 +44,27 @@ class TrackedRepo(models.Model):
         return compute_verdict(self)
 
 
+class PullRequest(models.Model):
+    """PR ouverte, recopiée de GitHub à chaque synchronisation (fusionnée ou fermée : la ligne disparaît)."""
+
+    repo = models.ForeignKey(TrackedRepo, verbose_name="dépôt", on_delete=models.CASCADE, related_name="pull_requests")
+    number = models.PositiveIntegerField(verbose_name="numéro")
+    title = models.CharField(verbose_name="titre", max_length=300)
+    url = models.URLField(verbose_name="lien", max_length=300)
+    author = models.CharField(verbose_name="auteur", max_length=100, blank=True)
+    is_draft = models.BooleanField(verbose_name="brouillon", default=False)
+    opened_at = models.DateTimeField(verbose_name="ouverte le")
+
+    class Meta:
+        verbose_name = "PR ouverte"
+        verbose_name_plural = "PR ouvertes"
+        ordering = ["opened_at"]
+        constraints = [models.UniqueConstraint(fields=["repo", "number"], name="projects_pr_unique")]
+
+    def __str__(self) -> str:
+        return f"{self.repo}#{self.number}"
+
+
 class PullRequestMessage(models.Model):
     """Message Discord (#projets-pr) qui suit une PR en direct : modifié à chaque changement d'état."""
 

@@ -107,7 +107,7 @@ class GitHubClientTests(SimpleTestCase):
             self.assertEqual([r["full_name"] for r in client.list_owner_repos("a")], ["a/b"])
 
 
-class RootRedirectTests(SimpleTestCase):
-    def test_la_racine_redirige_vers_l_admin(self):
+class RootTests(SimpleTestCase):
+    def test_la_racine_exige_une_connexion(self):
         response = self.client.get("/")
-        self.assertRedirects(response, "/admin/", fetch_redirect_response=False)
+        self.assertRedirects(response, "/admin/login/?next=/", fetch_redirect_response=False)

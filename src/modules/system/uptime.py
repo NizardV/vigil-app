@@ -52,6 +52,10 @@ def _alert(send: Sender, title: str, description: str, color: int) -> bool:
     return True
 
 
+def sites_down() -> list[SiteStatus]:
+    return list(SiteStatus.objects.filter(is_up=False))
+
+
 def _save_state(status: SiteStatus) -> None:
     """N'écrit que l'état : le site a pu être modifié ou supprimé dans l'admin pendant la vérification."""
     fields = ("is_up", "consecutive_failures", "last_error", "last_checked_at", "changed_at")

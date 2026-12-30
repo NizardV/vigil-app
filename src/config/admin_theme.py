@@ -60,7 +60,10 @@ UNFOLD = {
         "navigation": [
             {
                 "title": "Tableau de bord",
-                "items": [_link("Accueil", "dashboard", "admin:index")],
+                "items": [
+                    _link("Retour à Vigil", "home", "home"),
+                    _link("Vue sécurité", "dashboard", "admin:index"),
+                ],
             },
             {
                 "title": "Sécurité",

@@ -20,6 +20,14 @@ sans alourdir l'exploitation (stabilité, sécurité, maintenance solo). SvelteK
    protection CSRF native de Django). Aucun jeton stocké côté navigateur.
 5. Pas d'API ni de front « pour tous les modules à l'avance ».
 
+### Mise en œuvre (2026-12-30)
+
+- Les fichiers compilés sont **dans l'image Docker de Vigil et servis par Django (WhiteNoise)**, et non par NGINX : un seul
+  déploiement, et le retour à la version précédente ramène aussi l'interface qui va avec.
+- La page d'entrée passe par une vue qui exige la connexion et la 2FA (`config/views.py`).
+- L'API (`config/api.py`) est **en lecture seule** et organisée par projet (ADR 0009), pas module par module : c'est ce que
+  les écrans affichent. L'admin Django reste l'écran des réglages.
+
 ## Raisons
 
 - Le SPA statique donne la réactivité et la structure voulues sans second runtime en production.

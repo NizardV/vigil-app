@@ -1,12 +1,17 @@
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import RedirectView
 
+from config.api import api
+from config.views import web_app
 from core import two_factor
 from core.views import health
 
 urlpatterns = [
-    path("", RedirectView.as_view(pattern_name="admin:index", permanent=False)),  # pas d'autre interface pour l'instant
+    # Interface (web/) : même page pour chaque adresse, le routage se fait dans le navigateur.
+    path("", web_app, name="home"),
+    path("projets/<int:project_id>", web_app),
+    path("securite", web_app),
+    path("api/", api.urls),
     # Second facteur (ADR 0007) : avant admin/ pour ne pas être capturé par l'admin.
     path("admin/2fa/", two_factor.verify, name="two_factor_verify"),
     path("admin/2fa/setup/", two_factor.setup, name="two_factor_setup"),

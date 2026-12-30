@@ -11,6 +11,16 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
 
+  # Interface (web/package.json + package-lock.json)
+  - package-ecosystem: "npm"
+    directory: "/web"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

@@ -143,7 +143,7 @@ class VerifyTests(TestCase):
         response = self.client.post(
             reverse("two_factor_verify"), {"token": code(self.device), "next": "https://evil.example/"}
         )
-        self.assertRedirects(response, reverse("admin:index"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("home"), fetch_redirect_response=False)
 
 
 @override_settings(DISCORD_WEBHOOKS=WEBHOOKS)

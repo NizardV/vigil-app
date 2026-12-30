@@ -33,6 +33,7 @@ src/
     watch/           veille RSS analysée par Gemini, résumés Discord avec boutons 👍/👎 (voir specs/watch.md)
     security/        audits de sécurité (GitHub + VPS ; voir specs/security.md et infra/audit/README.md) (GitHub : fait ; infra/VPS, images, dépendances : à faire) — voir specs/security.md
     <futurs>         jobs, gaming, learn, social
+web/                 interface SvelteKit (accueil, page projet, sécurité, recherche Ctrl+K), compilée dans l'image Docker
 infra/               docker-compose, NGINX, scripts d'audit VPS
 docs/                architecture, ADR, runbooks
 .claude/             ce contexte, skills, specs
@@ -59,6 +60,13 @@ uv run python src/manage.py test modules core
 uv run python src/manage.py check --deploy     # à lancer avec DJANGO_DEBUG=0 pour voir le durcissement
 uv run ruff check src && uv run ruff format src
 PYTHONPATH=src uv run lint-imports             # frontières entre modules
+
+# Interface (dossier web/, Node 26) : « dev » relaie /api et /admin vers le Django local (port 8000)
+cd web && npm ci && npm run dev
+npm run check && npm run build
+# Après une modification de src/config/api.py (la CI vérifie que ces deux fichiers sont à jour) :
+uv run python src/manage.py export_openapi_schema --api config.api.api --indent 2 > web/openapi.json
+cd web && npm run types
 ```
 
 ## Règles non négociables
@@ -80,7 +88,7 @@ PYTHONPATH=src uv run lint-imports             # frontières entre modules
 
 Django 6.1 · Python 3.15 · PostgreSQL 16 (sans pgvector, ADR 0005) partout (dev, tests, prod) ·
 `uv` · ruff · import-linter · Docker Compose + NGINX · Gemini · Discord · Notion API · GitHub API ·
-django-unfold (admin) · django-allauth (serveur OpenID Connect).
+django-unfold (admin) · django-allauth (serveur OpenID Connect) · SvelteKit 3 et django-ninja (interface et son API).
 
 ## Conventions
 
