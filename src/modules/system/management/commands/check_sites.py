@@ -4,7 +4,7 @@ from modules.system.uptime import check_sites
 
 
 class Command(BaseCommand):
-    help = "Vérifie la disponibilité des sites surveillés (VIGIL_UPTIME_SITES) et alerte #système aux changements."
+    help = "Vérifie la disponibilité des sites surveillés et alerte #système aux changements."
 
     def handle(self, *args, **options):
         result = check_sites()

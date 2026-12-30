@@ -1,13 +1,24 @@
 from django.db import models
 
+from core.models import Project
+
 
 class TrackedRepo(models.Model):
     class Verdict(models.TextChoices):
         ACTIF = "actif", "Actif"
         A_RELANCER = "a_relancer", "À relancer"
         A_ARCHIVER = "a_archiver", "À archiver"
+        INTROUVABLE = "introuvable", "Introuvable"
 
+    # Identifiant GitHub : stable quand le dépôt est renommé (vide tant que la ligne n'a pas été resynchronisée).
+    github_id = models.BigIntegerField(verbose_name="identifiant GitHub", unique=True, null=True, blank=True)
     full_name = models.CharField(verbose_name="dépôt", max_length=200, unique=True)
+    project = models.ForeignKey(
+        Project, verbose_name="projet", on_delete=models.SET_NULL, related_name="repos", null=True, blank=True
+    )
+    dismissed = models.BooleanField(
+        verbose_name="hors projet", default=False, help_text="Ne plus proposer de rattacher ce dépôt à un projet."
+    )
     description = models.TextField(verbose_name="description", blank=True)
     language = models.CharField(verbose_name="langage", max_length=50, blank=True)
     is_private = models.BooleanField(verbose_name="privé", default=False)
@@ -15,6 +26,7 @@ class TrackedRepo(models.Model):
     open_issues = models.PositiveIntegerField(verbose_name="issues ouvertes", default=0)
     pushed_at = models.DateTimeField(verbose_name="dernier push", null=True, blank=True)
     notion_page_url = models.URLField(verbose_name="page Notion", blank=True)
+    missing_since = models.DateTimeField(verbose_name="introuvable depuis", null=True, blank=True)
     synced_at = models.DateTimeField(verbose_name="synchronisé le", auto_now=True)
 
     class Meta:

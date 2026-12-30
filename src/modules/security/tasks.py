@@ -6,7 +6,7 @@ from procrastinate.contrib.django import app
 from . import notifications, notion_sync, services
 
 
-@app.periodic(cron="0 5 * * *")  # tous les jours à 05:00, après la synchro projets (04:00)
+@app.periodic(cron="0 5 * * *")  # tous les jours à 05:00
 @app.task(
     name="security.audit_github",
     queueing_lock="security.audit_github",

@@ -6,7 +6,7 @@ from procrastinate.contrib.django import app
 from . import notifications, services
 
 
-@app.periodic(cron="0 4 * * *")  # tous les jours à 04:00
+@app.periodic(cron="17 * * * *")  # toutes les heures, décalé des autres tâches horaires (veille à :03 et :07)
 @app.task(
     name="projects.sync_repos",
     queueing_lock="projects.sync_repos",  # jamais deux synchros en attente en même temps

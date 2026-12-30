@@ -84,7 +84,11 @@ UNFOLD = {
             {
                 "title": "Projets",
                 "collapsible": True,
-                "items": [_link("Dépôts suivis", "folder_code", "admin:projects_trackedrepo_changelist")],
+                "items": [
+                    _link("Projets", "deployed_code", "admin:core_project_changelist"),
+                    _link("Dépôts suivis", "folder_code", "admin:projects_trackedrepo_changelist")
+                    | {"badge": "modules.projects.admin.to_attach_badge"},
+                ],
             },
             {
                 "title": "Système",

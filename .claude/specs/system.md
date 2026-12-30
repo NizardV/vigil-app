@@ -40,13 +40,19 @@ Ajouté le 2026-11-11 après une panne de l'API Cyna (base arrêtée du 08 au 10
 Le signal de vie externe voit le **VPS ou Vigil** s'arrêter ; ce contrôle voit une **application** en panne sur un
 VPS qui tourne. Les deux se complètent.
 
-- Sites : `VIGIL_UPTIME_SITES` (« Nom=https://url,… » ; par défaut Portfolio, Cyna site, Cyna API `/health`, qui
-  teste aussi la base). Vigil lui-même n'y est pas : c'est le rôle du signal de vie externe.
+- Sites : gérés dans l'admin (Système › Sites surveillés), chacun rattachable à un projet (ADR 0009). Pour une API,
+  préférer une adresse `/health` qui teste aussi la base. Vigil lui-même n'y est pas : c'est le rôle du signal de vie externe.
 - Un site est en panne s'il ne répond pas **200** (après redirections) en 10 s. Requête via `core.netfetch` (adresses
   publiques uniquement).
 - Alerte #système après **2 échecs d'affilée** (un raté isolé n'alerte pas), puis **une alerte au retour** avec la
   durée de la panne. Une alerte non envoyée n'est pas marquée : retentée au passage suivant.
 - État visible dans l'admin : Système › Sites surveillés. Commande : `manage.py check_sites`.
+
+## Nettoyage de l'historique (`system.purge_job_history`, chaque jour à 03:20 UTC)
+
+Les tâches terminées (réussies, échouées, annulées) depuis plus de **14 jours** sont supprimées avec leurs événements.
+Ce délai doit rester supérieur à une semaine : la détection des retards cherche dans cet historique la dernière
+réussite des tâches hebdomadaires. PostgreSQL réutilise la place libérée sans la rendre au disque.
 
 ## Hors périmètre (volontairement)
 

@@ -1,19 +1,23 @@
 """Disponibilité des sites surveillés : alerte après deux échecs d'affilée, puis au retour."""
 
 from datetime import timedelta
+from importlib import import_module
 from io import StringIO
 from unittest import mock
 
+from django.apps import apps
+from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.test import TestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
 
 from core.netfetch import FetchError
+from core.testing import login_verified
 
 from .models import SiteStatus
 from .uptime import check_sites
 
-SITES = [("Cyna (API)", "https://api.example.org/health")]
 WEBHOOKS = {"system": "https://discord.com/api/webhooks/1/secret"}
 
 
@@ -25,10 +29,11 @@ def down(url, **kwargs):
     raise FetchError("le serveur a répondu 503")
 
 
-@override_settings(VIGIL_UPTIME_SITES=SITES, DISCORD_WEBHOOKS=WEBHOOKS)
+@override_settings(DISCORD_WEBHOOKS=WEBHOOKS)
 class UptimeTests(TestCase):
     def setUp(self):
         self.send = mock.Mock()
+        SiteStatus.objects.create(name="Cyna (API)", url="https://api.example.org/health")
 
     def run_check(self, fetch, now=None):
         return check_sites(fetch=fetch, send=self.send, now=now)
@@ -88,10 +93,46 @@ class UptimeTests(TestCase):
         self.run_check(down)
         self.assertTrue(SiteStatus.objects.get().is_up)
 
-    def test_site_retire_de_la_configuration(self):
-        SiteStatus.objects.create(name="Ancien", url="https://old.example.org")
-        self.run_check(up)
-        self.assertEqual(list(SiteStatus.objects.values_list("name", flat=True)), ["Cyna (API)"])
+    def test_aucun_site(self):
+        SiteStatus.objects.all().delete()
+        self.assertEqual(self.run_check(up)["checked"], 0)
+
+    def test_modification_pendant_la_verification_conservee(self):
+        def edited_meanwhile(url, **kwargs):
+            SiteStatus.objects.update(url="https://nouvelle.example.org")
+            return b"ok"
+
+        self.run_check(edited_meanwhile)
+        self.assertEqual(SiteStatus.objects.get().url, "https://nouvelle.example.org")
+
+    def test_suppression_pendant_la_verification(self):
+        def deleted_meanwhile(url, **kwargs):
+            SiteStatus.objects.all().delete()
+            return b"ok"
+
+        self.run_check(deleted_meanwhile)
+        self.assertFalse(SiteStatus.objects.exists())  # la vérification ne recrée pas le site
+
+    def test_ajout_et_modification_dans_l_admin(self):
+        login_verified(self.client, User.objects.create_superuser("root", "root@example.com", "x" * 16))
+        data = {"name": "Nouveau", "url": "https://nouveau.example.org", "project": ""}
+        self.client.post(reverse("admin:system_sitestatus_add"), data)
+        site = SiteStatus.objects.get(name="Nouveau")
+        edit = reverse("admin:system_sitestatus_change", args=[site.pk])
+        self.assertEqual(self.client.get(edit).status_code, 200)
+        self.client.post(edit, data | {"url": "https://autre.example.org"})
+        site.refresh_from_db()
+        self.assertEqual(site.url, "https://autre.example.org")
+
+    def test_migration_rattache_et_complete_les_sites(self):
+        link_sites = import_module("modules.system.migrations.0005_sites_initiaux").link_sites
+        link_sites(apps, None)
+        self.assertEqual(SiteStatus.objects.count(), 5)
+        site = SiteStatus.objects.get(name="Cyna (API)")
+        self.assertEqual((site.project.name, site.url), ("Cyna", "https://api.example.org/health"))  # adresse gardée
+        SiteStatus.objects.all().delete()
+        link_sites(apps, None)
+        self.assertFalse(SiteStatus.objects.exists())  # base neuve : rien n'est ajouté
 
     def test_commande(self):
         out = StringIO()

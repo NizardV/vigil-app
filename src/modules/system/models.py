@@ -1,6 +1,8 @@
 from django.db import models
 from django.utils import timezone
 
+from core.models import Project
+
 
 class SentAlert(models.Model):
     """Problème système déjà signalé : garantit qu'un même problème n'est notifié qu'une fois."""
@@ -21,10 +23,13 @@ class SentAlert(models.Model):
 
 
 class SiteStatus(models.Model):
-    """État d'un site surveillé (VIGIL_UPTIME_SITES) : sert à n'alerter qu'aux changements (panne, retour)."""
+    """Site surveillé (géré dans l'admin) et son état. L'état sert à n'alerter qu'aux changements (panne, retour)."""
 
     name = models.CharField("site", max_length=100, unique=True)
-    url = models.URLField(max_length=300)
+    url = models.URLField("adresse", max_length=300, help_text="Doit répondre 200 (après redirections).")
+    project = models.ForeignKey(
+        Project, verbose_name="projet", on_delete=models.SET_NULL, related_name="sites", null=True, blank=True
+    )
     is_up = models.BooleanField("en ligne", default=True)
     consecutive_failures = models.PositiveSmallIntegerField("échecs d'affilée", default=0)
     last_error = models.CharField("dernière erreur", max_length=300, blank=True)

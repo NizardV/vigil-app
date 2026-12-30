@@ -5,6 +5,7 @@ from unittest import mock
 from django.db import connection
 from django.test import TestCase, override_settings
 from procrastinate.contrib.django import app
+from procrastinate.contrib.django.models import ProcrastinateJob
 
 from core.notifications import NotificationError
 
@@ -249,6 +250,23 @@ class HealthCheckTaskTests(TestCase):
         ):
             tasks.health_check(timestamp=0)
         heartbeat.assert_not_called()
+
+
+class PurgeHistoryTests(TestCase):
+    def test_seul_l_ancien_historique_termine_est_supprime(self):
+        old, recent = timezone_now_minus_hours(15 * 24), timezone_now_minus_hours(13 * 24)
+        make_job("t.old", "succeeded", events=[("succeeded", old)])
+        make_job("t.old_failed", "failed", events=[("failed", old)])
+        make_job("t.recent", "succeeded", events=[("succeeded", recent)])
+        make_job("t.stuck", "doing", events=[("started", old)])
+        self.assertEqual(tasks.purge_job_history(timestamp=0), {"deleted": 2})
+        self.assertEqual(
+            set(ProcrastinateJob.objects.values_list("task_name", flat=True)),
+            {"t.recent", "t.stuck"},
+        )
+
+    def test_l_historique_garde_couvre_une_tache_hebdomadaire(self):
+        self.assertGreater(services.HISTORY_KEPT, timedelta(days=7) + services.OVERDUE_GRACE)
 
 
 class CommandTests(TestCase):

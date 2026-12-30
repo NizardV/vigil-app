@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import croniter
+from asgiref.sync import async_to_sync
 from django.conf import settings
 from django.db.models import Max, Min
 from django.utils import timezone
@@ -26,6 +27,8 @@ FAILED_WINDOW = timedelta(days=7)  # un échec plus ancien n'est plus signalé (
 STUCK_AFTER = timedelta(hours=1)  # une tâche « en cours » depuis plus longtemps est considérée bloquée
 OVERDUE_GRACE = timedelta(hours=2)  # marge après l'heure prévue d'une tâche périodique (durée, réessais)
 MAX_LISTED = 10
+# Historique des tâches gardé. Doit dépasser une semaine : `overdue_periodic` y cherche les tâches hebdomadaires.
+HISTORY_KEPT = timedelta(days=14)
 RED = 0xB91C1C
 
 Sender = Callable[[str, dict[str, Any]], None]
@@ -159,3 +162,15 @@ def send_heartbeat(*, ping_fn: Callable[[str], None] = ping) -> str:
     except NotificationError:
         return "error"
     return "sent"
+
+
+def purge_job_history() -> int:
+    """Supprime les tâches terminées depuis plus de `HISTORY_KEPT` (et leurs événements) ; renvoie leur nombre."""
+    before = ProcrastinateJob.objects.count()
+    async_to_sync(app.job_manager.delete_old_jobs)(
+        nb_hours=int(HISTORY_KEPT.total_seconds() // 3600),
+        include_failed=True,
+        include_cancelled=True,
+        include_aborted=True,
+    )
+    return max(0, before - ProcrastinateJob.objects.count())
