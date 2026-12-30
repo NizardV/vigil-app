@@ -9,7 +9,9 @@ Sur le VPS. La clé va directement dans `vigil.env`, sans être affichée :
 ```
 cd ~/vigil
 grep -c '^VIGIL_OIDC_PRIVATE_KEY=.' vigil.env     # doit afficher 0 : ne pas remplacer une clé existante par mégarde
+cp -p vigil.env vigil.env.avant-oidc
 docker compose --env-file vigil.env exec -T web python manage.py generate_oidc_key >> vigil.env
+export VIGIL_TAG="$(cat .current-tag)"            # sans cette ligne, Compose lancerait l'image « latest »
 docker compose --env-file vigil.env up -d
 curl -s https://vigil.nizard.dev/.well-known/openid-configuration
 ```
