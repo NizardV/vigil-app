@@ -36,7 +36,7 @@ Les modules ne s'appellent pas entre eux : ils partagent uniquement `core`. Les 
 | `modules/watch` (veille RSS, analyse Gemini, résumés Discord, boutons 👍/👎, import de l'ancienne base) | **fait et testé (359 tests)** ; envoi réel Discord, appels Gemini et import sur la vraie base à valider |
 | Authentification | Django (admin) ; 2FA et inscription à décider |
 | Frontend | admin Django maintenant ; SvelteKit SPA statique plus tard (ADR 0004) |
-| Tâches de fond | **Procrastinate câblé** (ADR 0003) : `projects.sync_repos` quotidienne à 04:00, réessais x3, verrou anti-doublon ; vérifié de bout en bout (job `succeeded`, 0 → 16 repos) |
+| Tâches de fond | **Procrastinate câblé** (ADR 0003) : `projects.sync_repos` toutes les heures (quotidienne à 04:00 à l'origine), réessais x3, verrou anti-doublon ; vérifié de bout en bout (job `succeeded`, 0 → 16 repos) |
 | PostgreSQL de dev | fait : `infra/dev/postgres.py` (PostgreSQL 16 + pgvector, sans Docker) |
 | Docker / CI / NGINX | à réécrire pour Django (la CI doit démarrer un service PostgreSQL) |
 

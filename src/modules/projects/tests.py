@@ -10,6 +10,7 @@ from .models import TrackedRepo
 from .services import sync_repos
 
 RAW = {
+    "id": 1,
     "full_name": "NizardV/demo",
     "description": "d",
     "language": "Python",

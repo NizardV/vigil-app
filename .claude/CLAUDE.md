@@ -16,6 +16,7 @@ Priorités : **stabilité, maintenabilité, sécurité**.
 - [ADR 0006](../docs/adr/0006-theme-admin-django-unfold.md) — thème de l'admin **django-unfold** (tableau de bord, pastilles)
 - [ADR 0007](../docs/adr/0007-authentification-renforcee.md) — **2FA** obligatoire (TOTP ou passkey), blocage des tentatives
 - [ADR 0008](../docs/adr/0008-serveur-de-connexion-openid-connect.md) — Vigil est le **serveur de connexion** des projets personnels privés (OpenID Connect)
+- [ADR 0009](../docs/adr/0009-projet-entite-centrale.md) — le **projet** (`core.Project`) relie dépôts, sites et connexion
 
 Plan et état de la migration : `docs/architecture.md`.
 

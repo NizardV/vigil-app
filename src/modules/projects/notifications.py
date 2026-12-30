@@ -77,7 +77,9 @@ def send_weekly_digest(*, client=None, send=send_discord, dry_run=False, days: i
     until = timezone.now()
     since = until - timedelta(days=days)
     client = client or GitHubClient(settings.GITHUB_TOKEN)
-    repos = list(TrackedRepo.objects.filter(is_archived=False).values_list("full_name", flat=True))
+    repos = list(
+        TrackedRepo.objects.filter(is_archived=False, missing_since__isnull=True).values_list("full_name", flat=True)
+    )
     report = collect_activity(client, repos, since)
     payload = digest_payload(report, since, until)
     summary = {"active": len(report.entries), "inactive": report.inactive, "unchecked": len(report.unchecked)}

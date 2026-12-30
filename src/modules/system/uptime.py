@@ -9,7 +9,6 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from django.conf import settings
 from django.utils import timezone
 
 from core import netfetch, notifications
@@ -23,10 +22,6 @@ RED, GREEN = 0xB91C1C, 0x16A34A
 
 Fetcher = Callable[..., bytes]
 Sender = Callable[[str, dict[str, Any]], None]
-
-
-def configured_sites() -> dict[str, str]:
-    return dict(settings.VIGIL_UPTIME_SITES)
 
 
 def _probe(url: str, fetch: Fetcher) -> str:
@@ -57,18 +52,22 @@ def _alert(send: Sender, title: str, description: str, color: int) -> bool:
     return True
 
 
+def _save_state(status: SiteStatus) -> None:
+    """N'écrit que l'état : le site a pu être modifié ou supprimé dans l'admin pendant la vérification."""
+    fields = ("is_up", "consecutive_failures", "last_error", "last_checked_at", "changed_at")
+    SiteStatus.objects.filter(pk=status.pk).update(**{field: getattr(status, field) for field in fields})
+
+
 def check_sites(*, fetch: Fetcher | None = None, send: Sender | None = None, now: datetime | None = None) -> dict:
-    """Vérifie chaque site configuré et alerte aux changements d'état. Une alerte non envoyée n'est pas marquée :
+    """Vérifie chaque site enregistré et alerte aux changements d'état. Une alerte non envoyée n'est pas marquée :
     elle sera retentée au passage suivant."""
     fetch = fetch or netfetch.fetch_public  # résolus à l'appel (remplaçables par mock.patch)
     send = send or notifications.send_discord
     now = now or timezone.now()
-    sites = configured_sites()
-    SiteStatus.objects.exclude(name__in=sites).delete()  # site retiré de la configuration
     result = {"checked": 0, "down": [], "alerted": []}
-    for name, url in sites.items():
-        status, _ = SiteStatus.objects.get_or_create(name=name, defaults={"url": url, "changed_at": now})
-        status.url, status.last_checked_at = url, now
+    for status in list(SiteStatus.objects.all()):
+        name, url = status.name, status.url
+        status.last_checked_at = now
         error = _probe(url, fetch)
         result["checked"] += 1
         if error:
@@ -95,8 +94,8 @@ def check_sites(*, fetch: Fetcher | None = None, send: Sender | None = None, now
                     status.is_up, status.changed_at = True, now
                     result["alerted"].append(name)
                 else:
-                    status.save()
+                    _save_state(status)
                     continue  # retour non signalé : on garde « hors ligne » pour le signaler au prochain passage
             status.consecutive_failures, status.last_error = 0, ""
-        status.save()
+        _save_state(status)
     return result
