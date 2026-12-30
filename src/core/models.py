@@ -1,5 +1,6 @@
 """Modèles du socle. `Project` est ici, et non dans un module, parce que plusieurs modules s'y rattachent (ADR 0009)."""
 
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
 
@@ -20,6 +21,13 @@ class Project(models.Model):
         null=True,
         blank=True,
     )
+    technologies = ArrayField(
+        models.CharField(max_length=40),
+        verbose_name="technologies",
+        help_text="Séparées par des virgules. La veille s'en sert pour signaler ce qui concerne ce projet.",
+        default=list,
+        blank=True,
+    )
     created_at = models.DateTimeField(verbose_name="créé le", auto_now_add=True)
 
     class Meta:
@@ -29,3 +37,35 @@ class Project(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class AIUsage(models.Model):
+    """Consommation de l'IA par jour (UTC) : sert au plafond de dépense (`core/ai_budget.py`)."""
+
+    day = models.DateField(verbose_name="jour", unique=True)
+    calls = models.PositiveIntegerField(verbose_name="appels", default=0)
+    input_tokens = models.PositiveBigIntegerField(verbose_name="jetons lus", default=0)
+    output_tokens = models.PositiveBigIntegerField(verbose_name="jetons écrits", default=0)
+
+    class Meta:
+        verbose_name = "consommation de l'IA"
+        verbose_name_plural = "consommation de l'IA"
+        ordering = ["-day"]
+
+    def __str__(self) -> str:
+        return f"{self.day:%d/%m/%Y}"
+
+
+class ServerInventory(models.Model):
+    """Paquets installés sur un serveur ({nom: version}), au dernier audit."""
+
+    server = models.CharField(verbose_name="serveur", max_length=200, unique=True)
+    packages = models.JSONField(verbose_name="paquets", default=dict)
+    collected_at = models.DateTimeField(verbose_name="relevé le")
+
+    class Meta:
+        verbose_name = "inventaire de serveur"
+        verbose_name_plural = "inventaires de serveurs"
+
+    def __str__(self) -> str:
+        return self.server

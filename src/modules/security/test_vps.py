@@ -10,6 +10,8 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase, override_settings
 
+from core import inventory
+
 from . import services, vps_runner
 from .collectors import vps
 from .models import CheckResult, Finding
@@ -454,3 +456,14 @@ class TaskAndCommandTests(TestCase):
     def test_dry_run_exige_un_fichier_donc_jamais_de_connexion_ssh(self):
         with self.assertRaises(CommandError):
             call_command("audit_vps", "--dry-run")
+
+
+class InventoryTests(TestCase):
+    def test_paquets_enregistres(self):
+        services.run_vps_audit(report={**HEALTHY, "packages": {"bash": "5.2"}})
+        self.assertEqual(inventory.lookup(["bash", "anacron"]), {"bash": "5.2"})
+
+    def test_ancien_script_sans_paquets(self):
+        for packages in (None, [], "x"):
+            services.run_vps_audit(report={**HEALTHY, "packages": packages})
+        self.assertIsNone(inventory.lookup(["bash"]))

@@ -77,10 +77,10 @@ UNFOLD = {
                 "title": "Veille",
                 "collapsible": True,
                 "items": [
-                    _link("Thèmes", "category", "admin:watch_theme_changelist"),
+                    _link("Thématiques", "category", "admin:watch_theme_changelist"),
                     _link("Sources", "rss_feed", "admin:watch_source_changelist"),
                     _link("Articles", "article", "admin:watch_article_changelist"),
-                    _link("Résumés", "summarize", "admin:watch_digest_changelist"),
+                    _link("Sujets", "summarize", "admin:watch_story_changelist"),
                     _link("Retours", "thumbs_up_down", "admin:watch_feedback_changelist"),
                 ],
             },

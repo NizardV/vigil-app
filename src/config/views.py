@@ -5,11 +5,13 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 
 @never_cache  # la page cite les fichiers compilés du moment : elle doit suivre chaque déploiement
 @staff_member_required
-def web_app(request: HttpRequest, project_id: int | None = None) -> HttpResponse:
+@ensure_csrf_cookie  # l'interface relit ce cookie pour signer ses modifications
+def web_app(request: HttpRequest, **_params: int) -> HttpResponse:
     page = settings.WEB_ROOT / "app.html"
     if not page.is_file():
         return redirect("admin:index")

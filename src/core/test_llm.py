@@ -68,8 +68,8 @@ class GeminiTests(SimpleTestCase):
             return reply("ok")
 
         with mock.patch("urllib.request.urlopen", side_effect=fake):
-            self.gemini().generate(system="s", user="u", thinking_budget=0)
-        self.assertEqual(seen["config"]["thinkingConfig"], {"thinkingBudget": 0})
+            self.gemini().generate(system="s", user="u", thinking_level="minimal")
+        self.assertEqual(seen["config"]["thinkingConfig"], {"thinkingLevel": "minimal"})
         cut = io.BytesIO(
             json.dumps(
                 {"candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": [{"text": '{"a'}]}}]}

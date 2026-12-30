@@ -6,7 +6,7 @@ from procrastinate.contrib.django import app
 from . import services
 
 
-@app.periodic(cron="7 * * * *")  # toutes les heures : collecte les sources dont l'intervalle est écoulé
+@app.periodic(cron="*/15 * * * *")  # collecte les sources dont l'intervalle est écoulé (30 min par défaut)
 @app.task(
     name="watch.fetch_sources",
     queueing_lock="watch.fetch_sources",
@@ -17,7 +17,7 @@ def fetch_sources(timestamp: int) -> dict:
     return services.run_fetch()
 
 
-@app.periodic(cron="17,37,57 * * * *")  # toutes les 20 minutes, au plus N analyses par passage (plafond de coût)
+@app.periodic(cron="5,20,35,50 * * * *")  # après chaque collecte, au plus N analyses et dans la limite du budget
 @app.task(name="watch.analyze_pending", queueing_lock="watch.analyze_pending")
 def analyze_pending(timestamp: int) -> dict:
     result = services.run_analysis()
@@ -27,15 +27,9 @@ def analyze_pending(timestamp: int) -> dict:
     return result
 
 
-@app.periodic(cron="3 * * * *")  # toutes les heures : envoie les résumés dont c'est l'heure (heure de Paris)
-@app.task(
-    name="watch.send_digests",
-    queueing_lock="watch.send_digests",
-    retry=RetryStrategy(max_attempts=3, wait=900),
-)
-def send_digests(timestamp: int) -> dict:
-    result = services.run_digests()
-    if result["status"] == "error":
-        failed = ", ".join(r["theme"] for r in result["results"] if r["status"] == "error")
-        raise RuntimeError(f"Résumé non envoyé pour : {failed}")
-    return result
+@app.periodic(
+    cron="25 5-21 * * *"
+)  # en journée : regroupe les articles en sujets, puis prévient sur Discord si l'un le mérite
+@app.task(name="watch.update_stories", queueing_lock="watch.update_stories")
+def update_stories(timestamp: int) -> dict:
+    return services.run_stories()

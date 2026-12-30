@@ -123,8 +123,8 @@ class FetchTests(TestCase):
         )
         self.assertFalse(Article.objects.filter(title__in=["t10", "t11", "t12", "t13", "t14"]).exists())
 
-    def test_intervalle_par_defaut_deux_collectes_par_semaine(self):
-        self.assertEqual(self.source.fetch_interval_hours, 84)
+    def test_intervalle_par_defaut_d_une_demi_heure(self):
+        self.assertEqual(self.source.fetch_interval_minutes, 30)
 
     def test_meme_article_avec_suivi_different_n_est_pas_duplique(self):
         feeds.fetch_source(self.source, fetch=lambda url, **kw: RSS, now=NOW)
@@ -134,7 +134,7 @@ class FetchTests(TestCase):
 
     def test_resolution_d_une_chaine_youtube_nommee(self):
         source = Source.objects.create(theme=self.theme, url="https://www.youtube.com/@un.createur")
-        page = b'... "externalId":"UC' + b"b" * 22 + b'" ...'
+        page = b'<link rel="canonical" href="https://www.youtube.com/channel/UC' + b"b" * 22 + b'">'
         self.assertEqual(
             feeds.ensure_feed_url(source, fetch=lambda url, **kw: page),
             "https://www.youtube.com/feeds/videos.xml?channel_id=UC" + "b" * 22,
@@ -158,15 +158,15 @@ class DueTests(TestCase):
     def test_intervalle(self):
         jamais = self.source("https://a.example/f.xml")
         recent = self.source(
-            "https://b.example/f.xml", last_fetched_at=NOW - timedelta(hours=1), fetch_interval_hours=6
+            "https://b.example/f.xml", last_fetched_at=NOW - timedelta(hours=1), fetch_interval_minutes=360
         )
         ancien = self.source(
-            "https://c.example/f.xml", last_fetched_at=NOW - timedelta(hours=7), fetch_interval_hours=6
+            "https://c.example/f.xml", last_fetched_at=NOW - timedelta(hours=7), fetch_interval_minutes=360
         )
         limite = self.source(
             "https://d.example/f.xml",
             last_fetched_at=NOW - timedelta(hours=5, minutes=58),
-            fetch_interval_hours=6,
+            fetch_interval_minutes=360,
         )
         self.assertEqual(
             [feeds.is_due(s, NOW) for s in (jamais, recent, ancien, limite)], [True, False, True, True]

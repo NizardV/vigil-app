@@ -144,3 +144,8 @@ conteneur (`/run/audit`) avec `known_hosts`. Variables dans `vigil.env` : `VPS_A
 `VPS_AUDIT_USER=vigil-audit`, `VPS_AUDIT_SSH_KEY=/run/audit/key`, `VPS_AUDIT_KNOWN_HOSTS=/run/audit/known_hosts`,
 `VPS_AUDIT_TARGET=OVH`. Audit quotidien à 05:10 UTC ; à la main : `docker compose --env-file vigil.env exec web python
 manage.py audit_vps`. Mise à jour du script : le copier dans `/usr/local/bin/vigil-audit` (`sudo install -o root -g root -m 0755`).
+
+## Paquets installés
+
+Le rapport contient `packages` (nom et version des paquets Debian). Vigil s'en sert pour dire si une faille citée dans la veille touche un paquet installé.
+Après une modification du script, le réinstaller sur le serveur : `sudo install -o root -g root -m 0755 vigil-audit.sh /usr/local/bin/vigil-audit`.

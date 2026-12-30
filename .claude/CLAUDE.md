@@ -30,7 +30,7 @@ src/
   modules/
     projects/        suivi GitHub → Notion        (existe, portée depuis le prototype)
     system/          santé de Vigil : tâches en échec/bloquées/en retard, signal de vie externe (voir specs/system.md)
-    watch/           veille RSS analysée par Gemini, résumés Discord avec boutons 👍/👎 (voir specs/watch.md)
+    watch/           veille RSS analysée par Gemini, suggestions sur `/veille`, Discord prévient seulement (voir specs/watch.md)
     security/        audits de sécurité (GitHub + VPS ; voir specs/security.md et infra/audit/README.md) (GitHub : fait ; infra/VPS, images, dépendances : à faire) — voir specs/security.md
     <futurs>         jobs, gaming, learn, social
 web/                 interface SvelteKit (accueil, page projet, sécurité, recherche Ctrl+K), compilée dans l'image Docker
@@ -172,8 +172,9 @@ ne marque pas un projet « Terminé » sans vérifier.
   recharger `.pgdev.env`. Il n'a pas de base de fuseaux horaires : le script la fournit depuis `tzdata`.
 - Un chemin d'import relatif au dossier du module (`from projects...`) passe `ruff` et les tests
   s'il n'est pas exécuté : chaque commande de management doit avoir un test qui l'appelle.
-- Modèle Gemini : `gemini-2.5-flash` (validé en réel). Ses jetons de « réflexion » comptent dans `maxOutputTokens` :
-  toujours passer `thinking_budget=0` pour une sortie JSON, sinon la réponse est coupée.
+- Modèle Gemini : `gemini-3.5-flash-lite` (validé en réel ; `gemini-2.5-flash` est retiré, Google le redirige). Passer
+  `thinking_level="minimal"` pour une sortie JSON : la réflexion est facturée et compte dans `maxOutputTokens`.
+  `thinkingBudget: 0` est refusé (erreur 400). Tout appel passe par le budget quotidien (`core/ai_budget.py`).
 - Les connexions « épinglées » (`core/netfetch.py`) doivent annoncer ALPN `http/1.1`, sinon certains sites (schneier.com)
   répondent 403.
 - Le résumé filtre l'ancienneté sur la date de **publication** (à défaut de collecte) : un flux neuf contient des mois d'archives.

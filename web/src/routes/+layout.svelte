@@ -5,6 +5,7 @@
 
 	let { children } = $props();
 	let palette: Palette;
+	const section = (path: string) => (page.url.pathname.startsWith(path) ? 'page' : undefined);
 	const here = (path: string) => (page.url.pathname === path ? 'page' : undefined);
 </script>
 
@@ -13,7 +14,7 @@
 		<a class="brand" href="/"><img src="/static/vigil/favicon-32.png" alt="" width="24" height="24" />Vigil</a>
 		<a href="/" aria-current={here('/')}>Accueil</a>
 		<a href="/securite" aria-current={here('/securite')}>Sécurité</a>
-		<a href="/admin/watch/article/" data-sveltekit-reload>Veille</a>
+		<a href="/veille" aria-current={section('/veille')}>Veille</a>
 		<a href="/admin/" data-sveltekit-reload>Réglages</a>
 		<button type="button" onclick={() => palette.open()}>Rechercher <kbd>Ctrl K</kbd></button>
 	</nav>

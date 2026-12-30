@@ -6,7 +6,7 @@ from core.netfetch import FetchError
 from core.notifications import webhook_url
 
 from . import feeds
-from .models import Analysis, Article, Digest, Feedback, Source, Theme
+from .models import Analysis, Article, Digest, Feedback, Source, Story, Theme
 
 
 class SourceInline(TabularInline):
@@ -17,7 +17,7 @@ class SourceInline(TabularInline):
         "url",
         "kind",
         "active",
-        "fetch_interval_hours",
+        "fetch_interval_minutes",
         "last_fetched_at",
         "failures",
         "last_error",
@@ -27,14 +27,15 @@ class SourceInline(TabularInline):
 
 @admin.register(Theme)
 class ThemeAdmin(ModelAdmin):
-    list_display = ("name", "digest_days", "digest_hour", "min_score", "livraison", "last_digest_on", "digest_enabled")
+    list_display = ("name", "category", "followed", "min_score", "livraison")
+    list_filter = ("followed", "category")
     prepopulated_fields = {"slug": ("name",)}
     inlines = [SourceInline]
 
     @admin.display(description="Livraison Discord")
     def livraison(self, obj: Theme) -> str:
         if obj.discord_channel_id:
-            return "bot (boutons 👍/👎)"
+            return "bot"
         return "webhook" if webhook_url(f"watch-{obj.slug}") else "⚠️ non configuré"
 
 
@@ -62,7 +63,7 @@ class SourceAdmin(ModelAdmin):
 
 @admin.register(Article)
 class ArticleAdmin(ModelAdmin):
-    list_display = ("title", "theme", "score", "processed", "analysis_failed", "digested_at", "fetched_at")
+    list_display = ("title", "theme", "score", "processed", "analysis_failed", "story", "fetched_at")
     list_filter = ("source__theme", "processed", "analysis_failed")
     search_fields = ("title", "url")
     date_hierarchy = "fetched_at"
@@ -85,6 +86,16 @@ class ArticleAdmin(ModelAdmin):
     @admin.action(description="Relancer l'analyse")
     def relancer_analyse(self, request, queryset):
         queryset.update(processed=False, analysis_failed=False, attempts=0)
+
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(Story)
+class StoryAdmin(ModelAdmin):
+    list_display = ("title", "followed", "updated_at", "notified_at")
+    list_filter = ("followed",)
+    search_fields = ("title", "summary")
 
     def has_add_permission(self, request):
         return False
