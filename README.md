@@ -8,7 +8,7 @@ Plateforme personnelle d'automatisation et de veille, déployée sur https://vig
 - **Projets** : suivi de l'activité des dépôts GitHub.
 - **Système** : alerte quand une tâche de Vigil échoue, se bloque ou n'a pas tourné.
 
-Monolithe modulaire Django 6 (Python 3.13) + PostgreSQL 16 + Procrastinate. Interface : l'admin Django.
+Monolithe modulaire Django 6 (Python 3.15) + PostgreSQL 16 + Procrastinate. Interface : l'admin Django.
 
 ## Pour commencer
 

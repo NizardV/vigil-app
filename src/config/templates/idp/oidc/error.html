@@ -1,0 +1,9 @@
+{% extends "core/sso_refused.html" %}
+{# Remplace la page d'erreur d'allauth, sans style (ADR 0008). #}
+
+{% block title %}Connexion refusée | Vigil{% endblock %}
+
+{% block content %}
+    {% include "unfold/helpers/unauthenticated_title.html" with title="Connexion refusée" subtitle="Vigil" %}
+    <p class="text-sm">La demande de l'application est invalide{% if error.description %} : {{ error.description }}{% endif %}.</p>
+{% endblock %}

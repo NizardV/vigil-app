@@ -3,6 +3,8 @@
 import os
 from pathlib import Path
 
+from config.oidc_key import read_private_key
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -35,6 +37,11 @@ INSTALLED_APPS = [
     "django_otp.plugins.otp_static",
     "django_otp_webauthn",  # passkeys, en second facteur (ADR 0007)
     "axes",
+    # Serveur de connexion OpenID Connect (ADR 0008). allauth.account est exigé par allauth, mais aucune de ses pages
+    # (inscription, connexion, mot de passe oublié) n'est exposée.
+    "allauth",
+    "allauth.account",
+    "allauth.idp.oidc",
     # Socle puis modules metier
     "procrastinate.contrib.django",
     "core",
@@ -55,6 +62,7 @@ MIDDLEWARE = [
     "core.two_factor.Require2FAMiddleware",  # second facteur obligatoire pour toute session connectée
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "allauth.account.middleware.AccountMiddleware",  # exigé par allauth (ADR 0008)
     "axes.middleware.AxesMiddleware",  # doit rester en dernier
 ]
 
@@ -142,6 +150,15 @@ AXES_CLIENT_IP_CALLABLE = "core.two_factor.client_ip"  # IP réelle derrière NG
 AXES_SENSITIVE_PARAMETERS = ["password", "token"]
 # Session : 12 h maximum, puis reconnexion complète (mot de passe + second facteur).
 SESSION_COOKIE_AGE = 12 * 3600
+
+# --- Serveur de connexion OpenID Connect pour les projets personnels privés (ADR 0008, core/sso.py) ---
+# Clé de signature = SECRET, créée par `manage.py generate_oidc_key`. Absente : serveur de connexion éteint (404).
+IDP_OIDC_PRIVATE_KEY = read_private_key(os.environ.get("VIGIL_OIDC_PRIVATE_KEY", ""))
+IDP_OIDC_ADAPTER = "core.sso.VigilOIDCAdapter"
+IDP_OIDC_SCOPE_CHOICES = ["openid", "profile"]  # pas d'adresse e-mail : Vigil ne la vérifie pas
+IDP_OIDC_AUTH_METHODS = ["client_secret_basic", "client_secret_post"]
+IDP_OIDC_REFRESH_TOKEN_EXPIRES_IN = 300  # jamais délivré (core/sso.py) ; borne de sécurité
+IDP_OIDC_ACCESS_TOKEN_EXPIRES_IN = 300  # ne sert qu'à lire le profil juste après la connexion
 
 # --- Admin : thème django-unfold (ADR 0006) ; tableau de bord dans config/admin_dashboard.py ---
 from config.admin_theme import UNFOLD  # noqa: E402, F401
