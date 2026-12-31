@@ -6,6 +6,7 @@ absente ou
 """
 
 import json
+import re
 from datetime import UTC, datetime
 from functools import partial
 from typing import Any
@@ -232,11 +233,39 @@ def _container_issue(found: list, name: str, issue: str, severity: int, title: s
     found.append(_obs(f"container:{name}:{issue}", severity, title))
 
 
+def _runs_as_root(container: dict) -> bool:
+    """Compte réel du processus principal (`uid`), sinon celui de l'image (script d'audit plus ancien).
+
+    Les images PostgreSQL ne déclarent aucun compte, mais quittent root au démarrage : seul `uid` le montre.
+    """
+    uid = container.get("uid")
+    if isinstance(uid, int):
+        return uid == 0
+    return _text(container.get("user")).split(":")[0] in ("", "root", "0")
+
+
+def _is_floating(image: str) -> bool:
+    # Image fixée par empreinte : Docker l'affiche « nom@sha256:… » ou par son seul identifiant.
+    if "@sha256:" in image or re.fullmatch(r"[0-9a-f]{12}|[0-9a-f]{64}", image):
+        return False
+    return image.endswith(":latest") or ":" not in image.rsplit("/", 1)[-1]
+
+
+def _grouped(issue: str, severity: int, label: str, names: list[str]) -> list[Observation]:
+    """Une recommandation = un seul constat qui cite les conteneurs, pas un constat par conteneur."""
+    if not names:
+        return []
+    names = sorted(names)
+    title = f"{label} ({len(names)}) : {', '.join(names)}"
+    return [_obs(f"containers:{issue}", severity, title, {"conteneurs": names})]
+
+
 def check_containers(report: dict, target: str) -> CheckOutcome:
     docker = report.get("docker")
     if docker is None:
         return _unknown(report, target, "vps_containers", "docker")
     found = []
+    root, unlimited, floating = [], [], []
     for c in docker.get("containers") or []:
         name = _text(c.get("name"), 60)
         add = partial(_container_issue, found, name)
@@ -244,19 +273,23 @@ def check_containers(report: dict, target: str) -> CheckOutcome:
             add("privileged", S.HIGH, f"Conteneur {name} en mode privilégié (équivalent root sur l'hôte)")
         if c.get("mounts_docker_sock"):
             add("docker_sock", S.HIGH, f"Conteneur {name} monte le socket Docker (équivalent root sur l'hôte)")
-        if c.get("state") in ("restarting", "dead") or c.get("health") == "unhealthy":
+        # Une tâche ponctuelle terminée sans erreur (migration) garde sa dernière sonde « unhealthy » : tout va bien.
+        finished = c.get("state") == "exited" and _text(c.get("status")).startswith("Exited (0)")
+        if c.get("state") in ("restarting", "dead") or (c.get("health") == "unhealthy" and not finished):
             add("unhealthy", S.MEDIUM, f"Conteneur {name} en mauvais état ({_text(c.get('status'), 60)})")
         if c.get("host_network"):
             add("host_network", S.MEDIUM, f"Conteneur {name} sur le réseau de l'hôte (aucun isolement réseau)")
         if c.get("state") != "running":
             continue
-        if _text(c.get("user")) in ("", "root", "0"):
-            add("root", S.LOW, f"Conteneur {name} s'exécute en root")
+        if _runs_as_root(c):
+            root.append(name)
         if c.get("mem_limit_mb") == 0:
-            add("no_mem_limit", S.LOW, f"Conteneur {name} sans limite de mémoire")
-        image = _text(c.get("image"), 100)
-        if image.endswith(":latest") or ":" not in image.rsplit("/", 1)[-1]:
-            add("floating_tag", S.INFO, f"Conteneur {name} : image non épinglée ({image})")
+            unlimited.append(name)
+        if _is_floating(_text(c.get("image"), 300)):
+            floating.append(name)
+    found += _grouped("root", S.LOW, "Conteneurs exécutés en root", root)
+    found += _grouped("no_mem_limit", S.LOW, "Conteneurs sans limite de mémoire", unlimited)
+    found += _grouped("floating_tag", S.INFO, "Conteneurs dont l'image n'est pas épinglée", floating)
     return _result(target, "vps_containers", found)
 
 

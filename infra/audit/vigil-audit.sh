@@ -74,14 +74,17 @@ section_docker() {
   OUT=null
   if ! have docker; then OUT='{"available":false,"containers":[]}'; return; fi
   if ! run docker info >/dev/null; then note "docker: démon inaccessible (droits ou arrêté)"; return; fi
-  local items=() name image state status detail user mem health restart privileged mode mounts has_sock
+  local items=() name image state status detail user mem health restart privileged mode pid mounts uid has_sock
   while IFS='|' read -r name image state status; do
     [ -n "$name" ] || continue
-    detail=$(run docker inspect --format '{{.Config.User}}|{{.HostConfig.Memory}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}|{{.HostConfig.RestartPolicy.Name}}|{{.HostConfig.Privileged}}|{{.HostConfig.NetworkMode}}|{{range .Mounts}}{{.Source}} {{end}}' "$name")
-    IFS='|' read -r user mem health restart privileged mode mounts <<<"$detail"
+    detail=$(run docker inspect --format '{{.Config.User}}|{{.HostConfig.Memory}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}|{{.HostConfig.RestartPolicy.Name}}|{{.HostConfig.Privileged}}|{{.HostConfig.NetworkMode}}|{{.State.Pid}}|{{range .Mounts}}{{.Source}} {{end}}' "$name")
+    IFS='|' read -r user mem health restart privileged mode pid mounts <<<"$detail"
+    # Compte réel du processus principal : une image sans « USER » peut quitter root au démarrage (PostgreSQL).
+    uid=
+    [[ ${pid:-0} =~ ^[1-9][0-9]*$ ]] && uid=$(awk '/^Uid:/{print $3}' "/proc/$pid/status" 2>/dev/null)
     has_sock=false
     [[ ${mounts:-} == *docker.sock* ]] && has_sock=true
-    items+=("{\"name\":$(jstr "$name"),\"image\":$(jstr "$image"),\"state\":$(jstr "$state"),\"status\":$(jstr "$status"),\"user\":$(jstr "${user:-}"),\"mem_limit_mb\":$(jnum "$(( ${mem:-0} / 1048576 ))"),\"health\":$(jstr "${health:-none}"),\"restart\":$(jstr "${restart:-}"),\"privileged\":$(jbool "${privileged:-}"),\"host_network\":$([ "${mode:-}" = host ] && printf true || printf false),\"mounts_docker_sock\":$has_sock}")
+    items+=("{\"name\":$(jstr "$name"),\"image\":$(jstr "$image"),\"state\":$(jstr "$state"),\"status\":$(jstr "$status"),\"user\":$(jstr "${user:-}"),\"uid\":$(jnum "${uid:-}"),\"mem_limit_mb\":$(jnum "$(( ${mem:-0} / 1048576 ))"),\"health\":$(jstr "${health:-none}"),\"restart\":$(jstr "${restart:-}"),\"privileged\":$(jbool "${privileged:-}"),\"host_network\":$([ "${mode:-}" = host ] && printf true || printf false),\"mounts_docker_sock\":$has_sock}")
   done < <(run docker ps -a --format '{{.Names}}|{{.Image}}|{{.State}}|{{.Status}}')
   printf -v OUT '{"available":true,"containers":[%s]}' "$(join_by_comma "${items[@]+"${items[@]}"}")"
 }

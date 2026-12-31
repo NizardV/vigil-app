@@ -27,6 +27,10 @@ class HealthTests(TestCase):
     def test_sante(self):
         self.assertEqual(self.client.get(reverse("health")).json(), {"status": "ok"})
 
+    def test_pages_de_lecture_refusent_les_autres_methodes(self):
+        self.assertEqual(self.client.head(reverse("health")).status_code, 200)
+        self.assertEqual(self.client.post(reverse("health")).status_code, 405)
+
 
 class GitHubClientTests(SimpleTestCase):
     def test_erreur_http_est_convertie(self):
