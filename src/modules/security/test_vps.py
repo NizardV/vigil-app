@@ -235,8 +235,36 @@ class ContainersTests(SimpleTestCase):
         out = self.containers(user="", mem_limit_mb=0, image="ghcr.io/x/app:latest")
         self.assertEqual(
             severities(out),
-            {"container:app:root": 1, "container:app:no_mem_limit": 1, "container:app:floating_tag": 0},
+            {"containers:root": 1, "containers:no_mem_limit": 1, "containers:floating_tag": 0},
         )
+
+    def test_recommandations_regroupees_en_un_constat_qui_cite_chaque_conteneur(self):
+        base = {"state": "running", "image": "app:1.2", "mem_limit_mb": 0, "uid": 1000}
+        containers = [{**base, "name": name} for name in ("web", "api", "db")]
+        out = by_check(vps.evaluate(report(docker={"available": True, "containers": containers}), "vps"))
+        (finding,) = out["vps_containers"].observations
+        self.assertEqual(finding.title, "Conteneurs sans limite de mémoire (3) : api, db, web")
+        self.assertEqual(finding.detail, {"conteneurs": ["api", "db", "web"]})
+
+    def test_root_selon_le_compte_reel_du_processus(self):
+        self.assertEqual(self.containers(user="", uid=999).status, OK)  # PostgreSQL quitte root au démarrage
+        for fields in ({"user": "app", "uid": 0}, {"user": "", "uid": None}, {"user": "0:0"}, {"user": "root:root"}):
+            with self.subTest(fields):
+                self.assertEqual(severities(self.containers(**fields)), {"containers:root": 1})
+
+    def test_image_fixee_par_empreinte_est_epinglee(self):
+        for image in ("e48edd6d7ed3", "a" * 64, "ghcr.io/x/app@sha256:" + "a" * 64):
+            with self.subTest(image):
+                self.assertEqual(self.containers(image=image).status, OK)
+        for image in ("postgres", "localhost:5000/app", "app:latest"):
+            with self.subTest(image):
+                self.assertEqual(severities(self.containers(image=image)), {"containers:floating_tag": 0})
+
+    def test_tache_terminee_sans_erreur_n_est_pas_en_mauvais_etat(self):
+        done = {"state": "exited", "health": "unhealthy"}
+        self.assertEqual(self.containers(**done, status="Exited (0) 16 hours ago").status, OK)
+        failed = self.containers(**done, status="Exited (1) 16 hours ago")
+        self.assertEqual(severities(failed), {"container:app:unhealthy": 2})
 
     def test_mauvais_etat(self):
         self.assertEqual(severities(self.containers(health="unhealthy")), {"container:app:unhealthy": 2})

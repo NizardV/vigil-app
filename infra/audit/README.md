@@ -116,7 +116,7 @@ Pour évaluer un rapport sans connexion ni écriture : `audit_vps --dry-run --fr
 | Sauvegardes | aucune trouvée ou vieille de plus de 7 jours (haute), de plus de 2 jours (moyenne) |
 | Disque, mémoire | disque ≥ 80 % (moyenne) / ≥ 90 % (haute) ; mémoire disponible < 20 % / < 10 % ; swap > 50 % |
 | Mises à jour | mises à jour de sécurité en attente ; index des paquets périmé (le décompte n'est alors pas fiable) |
-| Conteneurs | privilégié ou socket Docker monté (haute) ; en mauvais état, réseau de l'hôte (moyenne) ; root, sans limite mémoire, tag `latest` (faible / info) |
+| Conteneurs | privilégié ou socket Docker monté (haute) ; en mauvais état, réseau de l'hôte (moyenne) ; compte root réel, sans limite mémoire, image non épinglée (faible / info, un seul constat par sujet) |
 | Pare-feu, NGINX | ufw inactif (moyenne) ; configuration NGINX invalide (haute) |
 
 **Ce qui n'a pas pu être lu est affiché comme « non couvert », jamais comme « sans problème »** (ex. `ufw` absent :

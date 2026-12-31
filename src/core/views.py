@@ -1,7 +1,9 @@
 from django.db import connection
 from django.http import JsonResponse
+from django.views.decorators.http import require_safe
 
 
+@require_safe
 def health(request):
     """Sonde de sante : repond 200 si l'app et la base repondent, 503 sinon."""
     try:
